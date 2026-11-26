@@ -1,245 +1,57 @@
+{% extends 'students/base.html' %}
 
+{% block content %}
+<div class="flex-1 flex flex-col p-6 h-full w-full max-w-md mx-auto relative bg-gray-900 justify-center">
+    
+    <!-- Back to Homescreen -->
+    <a href="/students/student-homescreen/" class="absolute top-8 left-8 text-gray-400 hover:text-white flex items-center gap-2 text-lg font-semibold transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        Back
+    </a>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nexora | Add Calling Credit</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            max-width: 480px;
-            margin: 40px auto;
-            padding: 20px;
-            background: #f4f6fa;
-            color: #17233c;
-        }
-
-        .panel {
-            background: white;
-            padding: 24px;
-            border-radius: 12px;
-            box-shadow: 0 4px 18px #00000012;
-        }
-
-        label {
-            display: block;
-            margin-top: 18px;
-            font-weight: bold;
-        }
-
-        input {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 12px;
-            margin-top: 7px;
-            border: 1px solid #ccd3df;
-            border-radius: 6px;
-        }
-
-        button {
-            width: 100%;
-            margin-top: 16px;
-            padding: 13px;
-            border: 0;
-            border-radius: 6px;
-            background: #172b50;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: wait;
-        }
-
-        .message, .payment-details, .status-result {
-            padding: 12px;
-            background: #edf2f9;
-            border-radius: 6px;
-            margin: 12px 0;
-            overflow-wrap: anywhere;
-        }
-
-        .status-result:empty {
-            display: none;
-        }
-
-        .help-text {
-            color: #4b5870;
-            font-size: 14px;
-            line-height: 1.5;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="panel">
-        <h1>Nexora</h1>
-        <h2>Add Calling Credit</h2>
-
-        <p>Request an M-Pesa payment to top up your calling account.</p>
-
-        {% for message in messages %}
-            <div class="message">{{ message }}</div>
-        {% endfor %}
-
-        {% if payment %}
-            <div class="payment-details">
-                <p>
-                    <strong>Payment reference:</strong><br>
-                    {{ payment.payment_reference }}
-                </p>
-
-                <p>
-                    <strong>Amount:</strong>
-                    KSh {{ payment.amount }}
-                </p>
-
-                <p>
-                    <strong>Saved status:</strong>
-                    <span id="saved-status">
-                        {{ payment.get_status_display }}
-                    </span>
-                </p>
-
-                <p>{{ payment.result_description }}</p>
-
-                {% if payment.status == "PENDING" %}
-                    <p class="help-text">
-                        Your payment is awaiting confirmation.
-                        Checking status does not add credit.
-                        Avoid submitting another payment request
-                        until you have checked this payment.
-                    </p>
-
-                    <button
-                        type="button"
-                        id="check-status-button"
-                        data-status-url="{% url 'mpesa-payment-status' payment.payment_reference %}"
-                    >
-                        Check Payment Status
-                    </button>
-
-                    <div
-                        id="status-result"
-                        class="status-result"
-                        role="status"
-                        aria-live="polite"
-                    ></div>
-                {% endif %}
+    <div class="w-full bg-gray-800 rounded-3xl shadow-2xl p-8 border border-gray-700">
+        
+        <div class="text-center mb-8">
+            <div class="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
+            <h2 class="text-3xl font-bold text-white mb-2">Buy Credits</h2>
+            <p class="text-gray-400">Top up your account using M-Pesa</p>
+        </div>
+
+        <!-- Django Messages (For errors or success) -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% else %}yellow{% endif %}-500/20 border border-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% else %}yellow{% endif %}-500 text-white px-4 py-3 rounded-xl mb-6 text-center font-semibold text-sm">
+                    {{ message }}
+                </div>
+            {% endfor %}
         {% endif %}
 
-        <form method="post">
+        <form method="POST">
             {% csrf_token %}
+            
+            <!-- Phone Number Input -->
+            <div class="mb-5">
+                <label class="block text-gray-400 text-sm font-bold mb-2 ml-1">M-Pesa Phone Number</label>
+                <input type="tel" name="phone_number" required
+                    class="w-full bg-gray-900 text-white text-xl px-4 py-4 rounded-xl focus:outline-none focus:ring-4 focus:ring-green-500/50 border border-gray-700"
+                    placeholder="e.g. 0712345678">
+            </div>
 
-            <label for="phone_number">M-Pesa phone number</label>
-            <input
-                id="phone_number"
-                name="phone_number"
-                type="tel"
-                placeholder="07XXXXXXXX"
-                autocomplete="tel"
-                required
-            >
+            <!-- Amount Input -->
+            <div class="mb-8">
+                <label class="block text-gray-400 text-sm font-bold mb-2 ml-1">Amount (KES)</label>
+                <input type="number" name="amount" required min="1" max="150000"
+                    class="w-full bg-gray-900 text-white text-xl px-4 py-4 rounded-xl focus:outline-none focus:ring-4 focus:ring-green-500/50 border border-gray-700"
+                    placeholder="e.g. 50">
+            </div>
 
-            <label for="amount">Amount (KSh)</label>
-            <input
-                id="amount"
-                name="amount"
-                type="number"
-                min="1"
-                max="150000"
-                step="1"
-                placeholder="100"
-                required
-            >
-
-            <button type="submit">Request STK Push</button>
+            <!-- Submit Button -->
+            <button type="submit" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold text-xl py-5 rounded-2xl transition shadow-[0_0_30px_rgba(34,197,94,0.4)]">
+                Pay with M-Pesa
+            </button>
         </form>
     </div>
-
-    <script>
-        const statusButton = document.getElementById(
-            "check-status-button"
-        );
-
-        if (statusButton) {
-            statusButton.addEventListener("click", async function () {
-                const resultBox = document.getElementById(
-                    "status-result"
-                );
-
-                statusButton.disabled = true;
-                statusButton.textContent = "Checking...";
-                resultBox.textContent = "Contacting the payment service...";
-
-                try {
-                    const response = await fetch(
-                        statusButton.dataset.statusUrl,
-                        {
-                            method: "GET",
-                            credentials: "same-origin",
-                            headers: {
-                                "Accept": "application/json"
-                            }
-                        }
-                    );
-
-                    const data = await response.json();
-
-                    const parts = [];
-
-                    if (data.payment_status) {
-                        parts.push(
-                            "Saved payment status: " +
-                            data.payment_status
-                        );
-                    }
-
-                    if (data.message) {
-                        parts.push(data.message);
-                    }
-
-                    if (data.provider_description) {
-                        parts.push(
-                            "Provider response: " +
-                            data.provider_description
-                        );
-                    }
-
-                    parts.push(
-                        data.credit_applied === true
-                            ? "The server reports that credit was applied."
-                            : "This check has not applied any calling credit."
-                    );
-
-                    resultBox.textContent = parts.join(" ");
-
-                    if (data.payment_status) {
-                        const savedStatus = document.getElementById(
-                            "saved-status"
-                        );
-
-                        if (savedStatus) {
-                            savedStatus.textContent =
-                                data.payment_status;
-                        }
-                    }
-                } catch (error) {
-                    resultBox.textContent =
-                        "Could not retrieve the payment status. " +
-                        "Check your connection and try again later.";
-                } finally {
-                    statusButton.disabled = false;
-                    statusButton.textContent = "Check Payment Status";
-                }
-            });
-        }
-    </script>
-</body>
-</html>
+</div>
+{% endblock %}
