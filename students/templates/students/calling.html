@@ -1,448 +1,66 @@
+{% extends 'students/base.html' %}
 
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nexora | Calling</title>
+{% block content %}
+<div class="flex-1 flex flex-col p-6 h-full w-full max-w-4xl mx-auto relative bg-gray-900">
+    
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-8 border-b border-gray-800 pb-4">
+        <div>
+            <h1 class="text-3xl font-bold text-white">Make a Call</h1>
+            <p class="text-gray-400 mt-1">Select a guardian to call</p>
+        </div>
+        
+        <!-- Back to Homescreen -->
+        <a href="/students/student-homescreen/" class="bg-gray-800 hover:bg-gray-700 text-white px-5 py-3 rounded-xl border border-gray-700 transition flex items-center gap-2 font-semibold">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+            Back
+        </a>
+    </header>
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
+    <!-- Balance Banner -->
+    <div class="bg-blue-900/30 border border-blue-500/30 rounded-2xl p-4 mb-8 flex justify-between items-center">
+        <span class="text-blue-200 font-semibold text-lg">Available Credit</span>
+        <span class="text-white font-bold text-2xl">KES {{ balance }}</span>
+    </div>
 
-        body {
-            min-height: 100vh;
-            background: #101827;
-            color: #ffffff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 25px;
-        }
-
-        .calling-container {
-            width: 100%;
-            max-width: 1100px;
-            min-height: 650px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 35px;
-            background: #172235;
-            padding: 35px;
-            border-radius: 18px;
-        }
-
-        .section-title {
-            font-size: 23px;
-            margin-bottom: 25px;
-        }
-
-        /* LEFT: DIAL PAD */
-
-        .dial-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .number-display {
-            width: 100%;
-            min-height: 65px;
-            background: #0d1726;
-            border: 1px solid #29384d;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 25px;
-            letter-spacing: 3px;
-            margin-bottom: 25px;
-            color: #ffffff;
-            overflow-wrap: anywhere;
-        }
-
-        .dial-pad {
-            width: 100%;
-            max-width: 340px;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 13px;
-        }
-
-        .dial-key {
-            height: 68px;
-            border: none;
-            border-radius: 12px;
-            background: #26364c;
-            color: white;
-            font-size: 25px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .dial-key:hover {
-            background: #354b67;
-        }
-
-        .dial-key:active {
-            transform: scale(0.96);
-        }
-
-        .dial-actions {
-            width: 100%;
-            max-width: 340px;
-            display: flex;
-            gap: 12px;
-            margin-top: 18px;
-        }
-
-        .clear-button {
-            width: 65px;
-            border: none;
-            border-radius: 12px;
-            background: #354258;
-            color: white;
-            font-size: 17px;
-            cursor: pointer;
-        }
-
-        .call-button {
-            flex: 1;
-            height: 58px;
-            border: none;
-            border-radius: 12px;
-            background: #16a765;
-            color: white;
-            font-size: 19px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .call-button:hover {
-            background: #128c54;
-        }
-
-        /* RIGHT: ASSIGNED CONTACTS */
-
-        .contacts-section {
-            border-left: 1px solid #2b3b50;
-            padding-left: 30px;
-        }
-
-        .contacts-subtitle {
-            color: #9eacbd;
-            font-size: 14px;
-            margin-top: -15px;
-            margin-bottom: 22px;
-        }
-
-        .contacts-list {
-            display: flex;
-            flex-direction: column;
-            gap: 13px;
-        }
-
-        .contact-card {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            background: #202f44;
-            border: 1px solid transparent;
-            padding: 17px;
-            border-radius: 12px;
-        }
-
-        .contact-card.selected {
-            border-color: #16a765;
-        }
-
-        .contact-info {
-            min-width: 0;
-        }
-
-        .contact-name {
-            font-size: 16px;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-
-        .contact-relationship {
-            color: #a6b3c3;
-            font-size: 13px;
-        }
-
-        .contact-number {
-            color: #c4cfdb;
-            font-size: 13px;
-            margin-top: 5px;
-        }
-
-        .select-button {
-            border: none;
-            border-radius: 8px;
-            padding: 10px 13px;
-            background: #344760;
-            color: white;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .select-button:hover {
-            background: #16a765;
-        }
-
-        .message {
-            color: #aab8c9;
-            font-size: 14px;
-            line-height: 1.6;
-            margin-top: 20px;
-        }
-
-        @media (max-width: 750px) {
-            body {
-                padding: 10px;
-                align-items: flex-start;
-            }
-
-            .calling-container {
-                grid-template-columns: 1fr;
-                padding: 22px;
-            }
-
-            .contacts-section {
-                border-left: none;
-                border-top: 1px solid #2b3b50;
-                padding-left: 0;
-                padding-top: 28px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <form id="csrfForm" hidden>
-    {% csrf_token %}
-    </form>
-
-    <main class="calling-container">
-
-        <!-- LEFT SIDE: DIAL PAD -->
-        <section class="dial-section">
-
-            <h2 class="section-title">Make a Call</h2>
-
-            <div class="number-display" id="numberDisplay">
-                Enter number
+    <!-- Contacts Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for contact in contacts %}
+        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 hover:border-blue-500 transition flex items-center justify-between group">
+            <div class="flex items-center gap-4">
+                <!-- Avatar Circle -->
+                <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-700 rounded-full flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                    {{ contact.full_name|first|upper }}
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white">{{ contact.full_name }}</h3>
+                    <p class="text-gray-400">{{ contact.relationship }} • {{ contact.phone_number }}</p>
+                </div>
             </div>
+            
+            <!-- Call Button -->
+            <button onclick="initiateCall('{{ contact.id }}', '{{ contact.full_name }}')" class="bg-blue-600 hover:bg-blue-500 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.4)] transition group-hover:scale-110">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+            </button>
+        </div>
+        {% empty %}
+        <!-- If no contacts exist -->
+        <div class="col-span-full bg-gray-800/50 p-8 rounded-2xl border border-gray-700 text-center">
+            <p class="text-gray-400 text-lg">No authorized contacts found.</p>
+            <p class="text-sm text-gray-500 mt-2">Please contact the school administrator to add a guardian.</p>
+        </div>
+        {% endfor %}
+    </div>
 
-            <div class="dial-pad">
-                <button class="dial-key" data-number="1">1</button>
-                <button class="dial-key" data-number="2">2</button>
-                <button class="dial-key" data-number="3">3</button>
+</div>
+{% endblock %}
 
-                <button class="dial-key" data-number="4">4</button>
-                <button class="dial-key" data-number="5">5</button>
-                <button class="dial-key" data-number="6">6</button>
-
-                <button class="dial-key" data-number="7">7</button>
-                <button class="dial-key" data-number="8">8</button>
-                <button class="dial-key" data-number="9">9</button>
-
-                <button class="dial-key" data-number="*">*</button>
-                <button class="dial-key" data-number="0">0</button>
-                <button class="dial-key" data-number="#">#</button>
-            </div>
-
-            <div class="dial-actions">
-                <button class="clear-button" id="clearButton">
-                    ⌫
-                </button>
-
-                <button class="call-button" id="callButton">
-                    ☎ &nbsp; Call
-                </button>
-            </div>
-
-            <p class="message" id="callMessage">
-                Select an assigned contact or enter a number.
-            </p>
-
-        </section>
-
-
-        <!-- RIGHT SIDE: ASSIGNED CONTACTS -->
-        <section class="contacts-section">
-
-            <h2 class="section-title">Assigned Contacts</h2>
-
-            <p class="contacts-subtitle">
-                Your authorized parent and guardian contacts
-            </p>
-
-            <div class="contacts-list" id="contactsList">
-                Loading contacts...
-            </div>
-
-        </section>
-
-    </main>
-
-
-    <script>
-        const numberDisplay = document.getElementById("numberDisplay");
-        const contactsList = document.getElementById("contactsList");
-        const callMessage = document.getElementById("callMessage");
-
-        let enteredNumber = "";
-        let selectedContactId = null;
-
-        function updateDisplay() {
-            numberDisplay.textContent = enteredNumber || "Enter number";
-        }
-
-        document.querySelectorAll(".dial-key").forEach(button => {
-            button.addEventListener("click", () => {
-                enteredNumber += button.dataset.number;
-                updateDisplay();
-            });
-        });
-
-        document.getElementById("clearButton").addEventListener("click", () => {
-            enteredNumber = enteredNumber.slice(0, -1);
-            updateDisplay();
-        });
-
-        function selectContact(contactId, phoneNumber, selectedCard) {
-            selectedContactId = contactId;
-            enteredNumber = phoneNumber;
-            updateDisplay();
-
-            document.querySelectorAll(".contact-card").forEach(card => {
-                card.classList.remove("selected");
-            });
-
-            selectedCard.classList.add("selected");
-            callMessage.textContent =
-            "Contact selected. Ready for verification.";
-        }
-
-        async function loadContacts() {
-            try {
-                const response = await fetch("/api/my-contacts/", {
-                    credentials: "same-origin"
-                });
-
-                if (!response.ok) {
-                    throw new Error("Unable to load contacts.");
-                }
-
-                const contacts = await response.json();
-                contactsList.replaceChildren();
-
-                if (contacts.length === 0) {
-                    contactsList.textContent = "No authorized contacts available.";
-                    return;
-                }
-
-                contacts.forEach(contact => {
-                    const card = document.createElement("div");
-                    card.className = "contact-card";
-
-                    const info = document.createElement("div");
-                    info.className = "contact-info";
-
-                    const name = document.createElement("div");
-                    name.className = "contact-name";
-                    name.textContent = contact.full_name;
-
-                    const relationship = document.createElement("div");
-                    relationship.className = "contact-relationship";
-                    relationship.textContent = contact.relationship;
-
-                    const phone = document.createElement("div");
-                    phone.className = "contact-number";
-                    phone.textContent = contact.phone_number;
-
-                    const selectButton = document.createElement("button");
-                    selectButton.className = "select-button";
-                    selectButton.textContent = "Select";
-
-                    selectButton.addEventListener("click", () => {
-                        selectContact(contact.id, contact.phone_number, card);
-                    });
-
-                    info.append(name, relationship, phone);
-                    card.append(info, selectButton);
-                    contactsList.appendChild(card);
-                });
-
-            } catch (error) {
-                contactsList.textContent = "Could not load contacts. Please log in again.";
-            }
-        }
-
-        document.getElementById("callButton").addEventListener("click", async () => {
-    if (!selectedContactId) {
-        callMessage.textContent =
-            "Please select an authorized contact first.";
-        return;
+{% block extra_js %}
+<script>
+    // This will eventually talk to your Django REST API to verify the call
+    function initiateCall(contactId, contactName) {
+        // For now, show a loading state to simulate a call
+        alert(`Initiating call to ${contactName}... (Hardware connection coming in Phase 4)`);
     }
-
-    const csrfToken = document.querySelector(
-        "#csrfForm [name=csrfmiddlewaretoken]"
-    ).value;
-
-    const callButton = document.getElementById("callButton");
-
-    callButton.disabled = true;
-    callButton.textContent = "Verifying...";
-
-    try {
-        const response = await fetch("/api/check-call-readiness/", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": csrfToken
-            },
-            body: JSON.stringify({
-                contact_id: selectedContactId
-            })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            callMessage.textContent =
-                result.error || "Call verification failed.";
-            return;
-        }
-
-        if (result.ready) {
-            callMessage.textContent =
-                "Verification successful. Available credit: " +
-                result.available_balance +
-                ". GSM hardware is not connected yet.";
-        }
-
-    } catch (error) {
-        callMessage.textContent =
-            "Unable to contact Nexora server. Try again.";
-    } finally {
-        callButton.disabled = false;
-        callButton.textContent = "☎ Call";
-    }
-});
-
-        loadContacts();
-    </script>
-
-</body>
-</html>
+</script>
+{% endblock %}
