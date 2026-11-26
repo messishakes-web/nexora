@@ -2,6 +2,7 @@ import json
 import logging
 import re
 from decimal import Decimal, InvalidOperation
+from django.utils import timezone
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, login
@@ -19,7 +20,8 @@ from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from django.views.decorators.http import require_GET
-from .models import Student, CallingAccount, MpesaPayment, CreditTransaction
+# Added CallRecord and ParentContact to imports
+from .models import Student, CallingAccount, MpesaPayment, CreditTransaction, CallRecord, ParentContact
 from .mpesa import initiate_stk_push, query_stk_push_status
 from .serializers import ParentContactSerializer
 
@@ -232,7 +234,7 @@ def my_parent_contacts(request):
     return Response(serializer.data)
 
 
-# STUDENT: Verify whether a call request is allowed
+# STUDENT: Verify whether a call request is allowed (Web UI)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def check_call_readiness(request):
@@ -506,6 +508,103 @@ def mpesa_stk_callback(request):
     return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
 
+# --- HARDWARE BOOTH API ---
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def booth_initiate_call(request):
+    """
+    Called by the physical booth when a student picks up the handset.
+    """
+    admission_number = request.data.get("admission_number")
+    contact_id = request.data.get("contact_id")
+
+    if not admission_number or not contact_id:
+        return Response({"error": "Missing data"}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        student = Student.objects.get(admission_number=admission_number, is_active=True)
+        contact = student.parent_contacts.get(id=contact_id, is_authorized=True)
+        account = CallingAccount.objects.get(student=student, is_active=True)
+    except (Student.DoesNotExist, ParentContact.DoesNotExist, CallingAccount.DoesNotExist):
+        return Response({"error": "Invalid student, contact, or account"}, status=status.HTTP_404_NOT_FOUND)
+
+    # Check minimum credit
+    if account.balance < Decimal("5.00"):
+        return Response({"error": "Insufficient credit"}, status=status.HTTP_403_FORBIDDEN)
+
+    # Log the call start
+    call_record = CallRecord.objects.create(
+        student=student,
+        parent_contact=contact,
+        booth_reference=request.data.get("booth_reference", "BOOTH-001"),
+        started_at=timezone.now(),
+        status=CallRecord.CallStatus.COMPLETED 
+    )
+
+    return Response({
+        "status": "approved",
+        "call_reference": str(call_record.call_reference),
+        "phone_number_to_dial": contact.phone_number,
+        "student_name": student.first_name,
+        "contact_name": contact.full_name,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def booth_end_call(request):
+    """
+    Called by the physical booth when the handset is placed back on the hook.
+    Deducts the cost of the call from the student's account.
+    """
+    call_reference = request.data.get("call_reference")
+    duration_seconds = int(request.data.get("duration_seconds", 0))
+
+    if not call_reference:
+        return Response({"error": "Missing call reference"}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        call_record = CallRecord.objects.get(call_reference=call_reference)
+        account = CallingAccount.objects.get(student=call_record.student, is_active=True)
+    except (CallRecord.DoesNotExist, CallingAccount.DoesNotExist):
+        return Response({"error": "Call or account not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    # Billing Logic: e.g., 1 KES per minute (rounded up)
+    minutes = max(1, duration_seconds // 60)
+    cost = Decimal(str(minutes)) * Decimal("1.00") 
+
+    # Ensure they don't go below zero
+    if cost > account.balance:
+        cost = account.balance
+
+    with transaction.atomic():
+        # Deduct balance
+        account.balance -= cost
+        account.save()
+
+        # Update Call Record
+        call_record.duration_seconds = duration_seconds
+        call_record.cost = cost
+        call_record.save()
+
+        # Create Audit Trail
+        CreditTransaction.objects.create(
+            account=account,
+            transaction_type=CreditTransaction.TransactionType.CALL,
+            amount=cost,
+            balance_after=account.balance,
+            description=f"Call to {call_record.parent_contact.full_name} ({minutes} mins)",
+            reference=str(call_record.call_reference)
+        )
+
+    return Response({
+        "status": "success",
+        "cost_deducted": str(cost),
+        "new_balance": str(account.balance)
+    })
+
+
 # STUDENT LOGIN
 def student_login(request):
     if request.method == "POST":
@@ -535,4 +634,3 @@ def student_login(request):
             messages.error(request, "Invalid admission number or PIN.")
 
     return render(request, "students/login.html")
-    

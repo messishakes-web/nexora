@@ -57,4 +57,10 @@ urlpatterns = [
         views.mpesa_stk_callback,
         name="mpesa_stk_callback",
     ),
+    path(
+        "api/booth/initiate-call/", views.booth_initiate_call, name="booth-initiate-call"
+    ),
+    path(
+        "api/booth/end-call/", views.booth_end_call, name="booth-end-call"
+    ),
 ]
