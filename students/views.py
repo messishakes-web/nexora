@@ -19,7 +19,7 @@ from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from django.views.decorators.http import require_GET
-from .models import Student, CallingAccount, MpesaPayment
+from .models import Student, CallingAccount, MpesaPayment, CreditTransaction
 from .mpesa import initiate_stk_push, query_stk_push_status
 from .serializers import ParentContactSerializer
 
@@ -421,7 +421,7 @@ def check_mpesa_payment_status(request, payment_reference):
     })
 
 
-# M-PESA: Receive STK callback without trusting it to credit an account
+# M-PESA: Receive STK callback and safely credit the account
 @csrf_exempt
 @require_POST
 def mpesa_stk_callback(request):
@@ -443,21 +443,67 @@ def mpesa_stk_callback(request):
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Invalid callback structure"}, status=400)
 
     checkout_id = callback.get("CheckoutRequestID")
+    result_code = callback.get("ResultCode")
+    result_desc = callback.get("ResultDesc", "")
 
     if not isinstance(checkout_id, str) or not checkout_id.strip():
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Missing checkout ID"}, status=400)
 
-    payment_exists = MpesaPayment.objects.filter(
-        checkout_request_id=checkout_id.strip()
-    ).exists()
+    # Find the payment in our database
+    try:
+        payment = MpesaPayment.objects.get(checkout_request_id=checkout_id.strip())
+    except MpesaPayment.DoesNotExist:
+        logger.warning(f"Callback received for unknown checkout ID: {checkout_id}")
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-    if not payment_exists:
-        logger.warning("Received callback for an unknown checkout ID.")
-        return JsonResponse({"ResultCode": 0, "ResultDesc": "Callback received"})
+    # 1. If the payment failed or was cancelled
+    if str(result_code) != "0":
+        payment.status = MpesaPayment.Status.FAILED
+        payment.result_description = str(result_desc)[:255]
+        payment.save(update_fields=["status", "result_description", "updated_at"])
+        logger.info(f"Payment {payment.payment_reference} failed: {result_desc}")
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-    logger.info("Received an unverified M-Pesa callback for a known checkout.")
+    # 2. If the payment was successful, extract the metadata
+    metadata_items = callback.get("CallbackMetadata", {}).get("Item", [])
+    metadata = {item.get("Name"): item.get("Value") for item in metadata_items if isinstance(item, dict)}
+    
+    receipt_number = metadata.get("MpesaReceiptNumber")
+    amount_paid = metadata.get("Amount")
 
-    return JsonResponse({"ResultCode": 0, "ResultDesc": "Callback received"})
+    if not receipt_number or not amount_paid:
+        logger.error(f"Missing receipt or amount in callback for {payment.payment_reference}")
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
+
+    # 3. Double check for duplicate callbacks
+    if payment.status == MpesaPayment.Status.SUCCESS:
+        logger.warning(f"Duplicate callback ignored for receipt {receipt_number}")
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
+
+    # 4. Update the payment record
+    payment.status = MpesaPayment.Status.SUCCESS
+    payment.provider_receipt = str(receipt_number)
+    payment.result_description = str(result_desc)[:255]
+    payment.save(update_fields=["status", "provider_receipt", "result_description", "updated_at"])
+
+    # 5. Add the money to the CallingAccount securely
+    with transaction.atomic():
+        account = payment.calling_account
+        account.balance += Decimal(str(amount_paid))
+        account.save()
+
+        # 6. Create an audit trail (CreditTransaction)
+        CreditTransaction.objects.create(
+            account=account,
+            transaction_type=CreditTransaction.TransactionType.CREDIT,
+            amount=Decimal(str(amount_paid)),
+            balance_after=account.balance,
+            description=f"M-Pesa Top Up (Receipt: {receipt_number})",
+            reference=payment.payment_reference
+        )
+
+    logger.info(f"Successfully credited {amount_paid} to {account.student.admission_number}")
+    return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
 
 # STUDENT LOGIN
@@ -489,3 +535,4 @@ def student_login(request):
             messages.error(request, "Invalid admission number or PIN.")
 
     return render(request, "students/login.html")
+    
