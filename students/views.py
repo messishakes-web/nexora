@@ -332,10 +332,17 @@ def student_calling(request):
     if not student.is_active:
         return redirect("student-login")
 
+    # Fetch balance
+    account = CallingAccount.objects.filter(student=student, is_active=True).first()
+    balance = account.balance if account else "0.00"
+
+    # Fetch authorized parent contacts
+    contacts = student.parent_contacts.filter(is_authorized=True)
+
     return render(
         request,
         "students/calling.html",
-        {"student": student},
+        {"student": student, "balance": balance, "contacts": contacts},
     )
 
 
