@@ -2,47 +2,39 @@
 {% load static %}
 
 {% block content %}
-<!-- Cinematic Light Background -->
-<div id="lockscreen-bg" class="flex-1 flex h-screen w-screen relative bg-cover bg-center overflow-hidden" style="background-image: url('{% static 'students/wallpapers/wallpaper1.jpg' %}'); background-color: #f3f4f6;">
+<!-- Landscape Kiosk Container -->
+<div id="lockscreen-bg" class="flex-1 flex h-screen w-screen relative bg-cover bg-center overflow-hidden" style="background-image: url('{% static 'students/wallpapers/wallpaper1.jpg' %}');">
     
-    <!-- Soft overlay to ensure the text is visible regardless of the wallpaper -->
-    <div class="absolute inset-0 bg-white/20 backdrop-blur-sm z-0"></div>
+    <!-- Heavy dark glass overlay to make text perfectly readable in landscape -->
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-md z-0"></div>
 
-    <!-- CENTER: GIANT BACKGROUND TIME -->
-    <div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-        <!-- The clock is huge, bold, and blends into the background -->
-        <h1 id="clock" class="text-[12rem] md:text-[18rem] lg:text-[24rem] font-black tracking-tighter text-gray-900/10 mix-blend-multiply leading-none select-none">
+    <!-- TOP CENTER: Time, Day, and Date -->
+    <div class="absolute top-16 w-full flex flex-col items-center z-20 pointer-events-none">
+        <!-- Big Time -->
+        <h1 id="clock" class="text-[8rem] md:text-[11rem] font-bold tracking-tighter text-white drop-shadow-2xl leading-none">
             00:00
         </h1>
+        
+        <!-- Day and Date Row -->
+        <div class="flex items-center gap-4 mt-2 bg-white/10 px-6 py-2 rounded-full border border-white/10 backdrop-blur-sm">
+            <span id="day-text" class="text-xl md:text-2xl font-bold tracking-widest text-blue-300 uppercase">WED</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+            <span id="date-text" class="text-xl md:text-2xl font-semibold tracking-wide text-gray-200 uppercase">02 DECEMBER, 2026</span>
+        </div>
     </div>
 
-    <!-- TOP LEFT: Day (e.g., MON) -->
-    <div class="absolute top-8 left-10 z-20 pointer-events-none">
-        <p id="day-text" class="text-4xl md:text-6xl font-black tracking-tighter text-gray-900 uppercase">
-            LOAD
-        </p>
-    </div>
-
-    <!-- TOP RIGHT: Date (e.g., 02 NOVEMBER, 2025) -->
-    <div class="absolute top-10 right-10 z-20 pointer-events-none">
-        <p id="date-text" class="text-lg md:text-2xl font-bold tracking-[0.2em] text-gray-800 uppercase">
-            01 JANUARY, 2026
-        </p>
-    </div>
-
-    <!-- BOTTOM CENTER: Unlock Area -->
-    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center">
-        <div id="fingerprint-btn" class="relative flex items-center justify-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-gray-900/10 backdrop-blur-md border border-gray-900/20 cursor-pointer select-none touch-none transition-transform duration-100 active:scale-95 group hover:bg-gray-900/20">
+    <!-- BOTTOM CENTER: Long Press Unlock -->
+    <div class="absolute bottom-12 w-full flex flex-col items-center z-30">
+        <div id="fingerprint-btn" class="relative flex items-center justify-center w-20 h-20 rounded-full bg-white/5 backdrop-blur-md border border-white/20 cursor-pointer select-none touch-none transition-transform duration-100 active:scale-95 group hover:bg-white/10">
             
             <!-- SVG Progress Ring -->
             <svg class="absolute inset-0 w-full h-full transform -rotate-90">
-                <circle cx="32" cy="32" r="30" stroke="transparent" stroke-width="3" fill="transparent" class="md:hidden" />
-                <circle cx="40" cy="40" r="38" stroke="transparent" stroke-width="3" fill="transparent" class="hidden md:block" />
-                <!-- The progress ring itself -->
-                <circle id="progress-ring" cx="40" cy="40" r="38" stroke="#111827" stroke-width="3" fill="transparent" stroke-dasharray="238" stroke-dashoffset="238" class="transition-all duration-75 ease-linear" />
+                <circle cx="40" cy="40" r="38" stroke="transparent" stroke-width="3" fill="transparent" />
+                <!-- Glowing Blue Ring -->
+                <circle id="progress-ring" cx="40" cy="40" r="38" stroke="#3b82f6" stroke-width="3" fill="transparent" stroke-dasharray="238" stroke-dashoffset="238" class="transition-all duration-75 ease-linear drop-shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
             </svg>
         </div>
-        <p class="mt-3 text-gray-800/70 text-[10px] md:text-xs tracking-widest uppercase font-bold pointer-events-none">Hold to Unlock</p>
+        <p class="mt-4 text-gray-300 text-xs tracking-[0.2em] uppercase font-bold pointer-events-none">Hold to Unlock</p>
     </div>
     
 </div>
@@ -68,7 +60,7 @@
     }
     setDailyWallpaper();
 
-    // --- 2. CINEMATIC CLOCK UPDATE ---
+    // --- 2. CLOCK UPDATE ---
     function updateClock() {
         const now = new Date();
         
@@ -82,7 +74,7 @@
         document.getElementById('day-text').textContent = days[now.getDay()];
         
         // Date
-        const months = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+        const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
         const dayOfMonth = String(now.getDate()).padStart(2, '0');
         const month = months[now.getMonth()];
         const year = now.getFullYear();
@@ -116,7 +108,7 @@
 
         pressTimer = setTimeout(() => {
             clearInterval(progressTimer);
-            btn.classList.replace('bg-gray-900/10', 'bg-black/80'); 
+            btn.classList.replace('bg-white/5', 'bg-blue-500/50'); 
             setTimeout(() => {
                 window.location.href = '/students/student-login/';
             }, 200);
@@ -129,7 +121,7 @@
         clearInterval(progressTimer);
         progressRing.style.strokeDashoffset = maxProgress;
         if (progress < maxProgress) {
-            btn.classList.replace('bg-black/80', 'bg-gray-900/10');
+            btn.classList.replace('bg-blue-500/50', 'bg-white/5');
         }
     }
 
