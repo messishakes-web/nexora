@@ -2,39 +2,43 @@
 {% load static %}
 
 {% block content %}
-<!-- Landscape Kiosk Container -->
+<!-- Full Screen Background - NO BLUR -->
 <div id="lockscreen-bg" class="flex-1 flex h-screen w-screen relative bg-cover bg-center overflow-hidden" style="background-image: url('{% static 'students/wallpapers/wallpaper1.jpg' %}');">
     
-    <!-- Heavy dark glass overlay to make text perfectly readable in landscape -->
-    <div class="absolute inset-0 bg-black/50 backdrop-blur-md z-0"></div>
+    <!-- Subtle Dark Gradient Overlay (Just to ensure the top text is readable) -->
+    <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/60 z-0 pointer-events-none"></div>
 
-    <!-- TOP CENTER: Time, Day, and Date -->
-    <div class="absolute top-16 w-full flex flex-col items-center z-20 pointer-events-none">
-        <!-- Big Time -->
-        <h1 id="clock" class="text-[8rem] md:text-[11rem] font-bold tracking-tighter text-white drop-shadow-2xl leading-none">
+    <!-- CENTER: GIANT BLENDING TIME -->
+    <div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+        <!-- 
+          text-white/70 makes it slightly transparent
+          mix-blend-overlay makes it interact with the background image colors 
+        -->
+        <h1 id="clock" class="text-[13rem] md:text-[18rem] lg:text-[22rem] font-extrabold tracking-tighter text-white/60 mix-blend-overlay leading-none select-none">
             00:00
         </h1>
-        
-        <!-- Day and Date Row -->
-        <div class="flex items-center gap-4 mt-2 bg-white/10 px-6 py-2 rounded-full border border-white/10 backdrop-blur-sm">
-            <span id="day-text" class="text-xl md:text-2xl font-bold tracking-widest text-blue-300 uppercase">WED</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
-            <span id="date-text" class="text-xl md:text-2xl font-semibold tracking-wide text-gray-200 uppercase">02 DECEMBER, 2026</span>
-        </div>
+    </div>
+
+    <!-- TOP CENTER: Day and Date (Minimalist) -->
+    <div class="absolute top-10 w-full flex flex-col items-center z-20 pointer-events-none">
+        <!-- Small, clean text at the very top like the reference images -->
+        <p class="text-white font-bold tracking-[0.2em] text-sm md:text-base uppercase drop-shadow-md">
+            <span id="day-text">WED</span> • <span id="date-text">02 DECEMBER, 2026</span>
+        </p>
     </div>
 
     <!-- BOTTOM CENTER: Long Press Unlock -->
     <div class="absolute bottom-12 w-full flex flex-col items-center z-30">
-        <div id="fingerprint-btn" class="relative flex items-center justify-center w-20 h-20 rounded-full bg-white/5 backdrop-blur-md border border-white/20 cursor-pointer select-none touch-none transition-transform duration-100 active:scale-95 group hover:bg-white/10">
+        <div id="fingerprint-btn" class="relative flex items-center justify-center w-20 h-20 rounded-full bg-black/20 backdrop-blur-sm border border-white/20 cursor-pointer select-none touch-none transition-transform duration-100 active:scale-95 group hover:bg-black/40">
             
             <!-- SVG Progress Ring -->
             <svg class="absolute inset-0 w-full h-full transform -rotate-90">
                 <circle cx="40" cy="40" r="38" stroke="transparent" stroke-width="3" fill="transparent" />
-                <!-- Glowing Blue Ring -->
-                <circle id="progress-ring" cx="40" cy="40" r="38" stroke="#3b82f6" stroke-width="3" fill="transparent" stroke-dasharray="238" stroke-dashoffset="238" class="transition-all duration-75 ease-linear drop-shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
+                <!-- White glowing ring -->
+                <circle id="progress-ring" cx="40" cy="40" r="38" stroke="#ffffff" stroke-width="3" fill="transparent" stroke-dasharray="238" stroke-dashoffset="238" class="transition-all duration-75 ease-linear drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
             </svg>
         </div>
-        <p class="mt-4 text-gray-300 text-xs tracking-[0.2em] uppercase font-bold pointer-events-none">Hold to Unlock</p>
+        <p class="mt-4 text-white/70 text-xs tracking-[0.2em] uppercase font-bold pointer-events-none drop-shadow-md">Hold to Unlock</p>
     </div>
     
 </div>
@@ -108,7 +112,7 @@
 
         pressTimer = setTimeout(() => {
             clearInterval(progressTimer);
-            btn.classList.replace('bg-white/5', 'bg-blue-500/50'); 
+            btn.classList.replace('bg-black/20', 'bg-white/80'); 
             setTimeout(() => {
                 window.location.href = '/students/student-login/';
             }, 200);
@@ -121,7 +125,7 @@
         clearInterval(progressTimer);
         progressRing.style.strokeDashoffset = maxProgress;
         if (progress < maxProgress) {
-            btn.classList.replace('bg-blue-500/50', 'bg-white/5');
+            btn.classList.replace('bg-white/80', 'bg-black/20');
         }
     }
 
