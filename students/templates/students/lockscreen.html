@@ -3,45 +3,46 @@
 
 {% block content %}
 <!-- Cinematic Light Background -->
-<div id="lockscreen-bg" class="flex-1 flex h-full w-full relative bg-cover bg-center overflow-hidden" style="background-image: url('{% static 'students/wallpapers/wallpaper1.jpg' %}'); background-color: #f3f4f6;">
+<div id="lockscreen-bg" class="flex-1 flex h-screen w-screen relative bg-cover bg-center overflow-hidden" style="background-image: url('{% static 'students/wallpapers/wallpaper1.jpg' %}'); background-color: #f3f4f6;">
     
     <!-- Soft overlay to ensure the text is visible regardless of the wallpaper -->
-    <div class="absolute inset-0 bg-white/30 backdrop-blur-sm z-0"></div>
+    <div class="absolute inset-0 bg-white/20 backdrop-blur-sm z-0"></div>
 
-    <!-- GIANT BACKGROUND TIME -->
-    <div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none overflow-hidden">
-        <!-- The clock is huge, bold, and blends into the background with low opacity -->
-        <h1 id="clock" class="text-[14rem] md:text-[22rem] lg:text-[28rem] font-black tracking-tighter text-gray-900/10 mix-blend-multiply leading-none select-none">
+    <!-- CENTER: GIANT BACKGROUND TIME -->
+    <div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+        <!-- The clock is huge, bold, and blends into the background -->
+        <h1 id="clock" class="text-[12rem] md:text-[18rem] lg:text-[24rem] font-black tracking-tighter text-gray-900/10 mix-blend-multiply leading-none select-none">
             00:00
         </h1>
     </div>
 
-    <!-- LEFT EDGE: DAY (Rotated 90 degrees) -->
-    <div class="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-20 pointer-events-none">
-        <p id="day-text" class="text-6xl md:text-8xl font-black tracking-tighter text-gray-900 uppercase -rotate-90 origin-center whitespace-nowrap">
+    <!-- TOP LEFT: Day (e.g., MON) -->
+    <div class="absolute top-8 left-10 z-20 pointer-events-none">
+        <p id="day-text" class="text-4xl md:text-6xl font-black tracking-tighter text-gray-900 uppercase">
             LOAD
         </p>
     </div>
 
-    <!-- RIGHT EDGE: MONTH AND YEAR (Rotated 90 degrees) -->
-    <div class="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-20 pointer-events-none">
-        <p id="date-text" class="text-lg md:text-2xl font-bold tracking-[0.3em] text-gray-800 uppercase rotate-90 origin-center whitespace-nowrap">
+    <!-- TOP RIGHT: Date (e.g., 02 NOVEMBER, 2025) -->
+    <div class="absolute top-10 right-10 z-20 pointer-events-none">
+        <p id="date-text" class="text-lg md:text-2xl font-bold tracking-[0.2em] text-gray-800 uppercase">
             01 JANUARY, 2026
         </p>
     </div>
 
     <!-- BOTTOM CENTER: Unlock Area -->
-    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center">
-        <div id="fingerprint-btn" class="relative flex items-center justify-center w-20 h-20 rounded-full bg-gray-900/10 backdrop-blur-md border border-gray-900/20 cursor-pointer select-none touch-none transition-transform duration-100 active:scale-95 group hover:bg-gray-900/20">
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center">
+        <div id="fingerprint-btn" class="relative flex items-center justify-center w-16 h-16 md:w-20 md:h-20 rounded-full bg-gray-900/10 backdrop-blur-md border border-gray-900/20 cursor-pointer select-none touch-none transition-transform duration-100 active:scale-95 group hover:bg-gray-900/20">
             
             <!-- SVG Progress Ring -->
             <svg class="absolute inset-0 w-full h-full transform -rotate-90">
-                <circle cx="40" cy="40" r="38" stroke="transparent" stroke-width="3" fill="transparent" />
-                <!-- Ring turns black to match the cinematic light theme -->
+                <circle cx="32" cy="32" r="30" stroke="transparent" stroke-width="3" fill="transparent" class="md:hidden" />
+                <circle cx="40" cy="40" r="38" stroke="transparent" stroke-width="3" fill="transparent" class="hidden md:block" />
+                <!-- The progress ring itself -->
                 <circle id="progress-ring" cx="40" cy="40" r="38" stroke="#111827" stroke-width="3" fill="transparent" stroke-dasharray="238" stroke-dashoffset="238" class="transition-all duration-75 ease-linear" />
             </svg>
         </div>
-        <p class="mt-4 text-gray-800/70 text-xs tracking-widest uppercase font-bold pointer-events-none">Hold to Unlock</p>
+        <p class="mt-3 text-gray-800/70 text-[10px] md:text-xs tracking-widest uppercase font-bold pointer-events-none">Hold to Unlock</p>
     </div>
     
 </div>
@@ -71,16 +72,16 @@
     function updateClock() {
         const now = new Date();
         
-        // Format Time (e.g., 16:00)
+        // Time
         const hours = String(now.getHours()).padStart(2, '0');
         const minutes = String(now.getMinutes()).padStart(2, '0');
         document.getElementById('clock').textContent = `${hours}:${minutes}`;
         
-        // Format Day (e.g., SUN)
+        // Day
         const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
         document.getElementById('day-text').textContent = days[now.getDay()];
         
-        // Format Date (e.g., 02 NOVEMBER, 2025)
+        // Date
         const months = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
         const dayOfMonth = String(now.getDate()).padStart(2, '0');
         const month = months[now.getMonth()];
