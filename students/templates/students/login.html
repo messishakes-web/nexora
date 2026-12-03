@@ -9,7 +9,7 @@
         width: 100%;
         height: 100dvh;
         min-height: 480px;
-        /* Ensure login-bg.jpg is in your static/students/wallpapers/ folder */
+        background-image: url('{% static 'students/wallpapers/login-bg.jpg' %}');
         background-size: cover;
         background-position: center;
         background-color: #0b0914;
@@ -18,7 +18,6 @@
         -webkit-user-select: none;
     }
 
-    /* Wrapper to handle the smooth sliding of the card */
     .login-wrapper {
         transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         transform: translateX(0);
@@ -29,12 +28,10 @@
         height: 100%;
     }
 
-    /* When keypad is active, slide the card to the left */
     .login-wrapper.shift-left {
-        transform: translateX(-18vw); /* Adjust this to move more/less */
+        transform: translateX(-18vw); 
     }
 
-    /* The Glass Login Card */
     .login-glass-panel {
         background: rgba(25, 25, 35, 0.45);
         border: 1px solid rgba(255, 255, 255, 0.15);
@@ -59,22 +56,27 @@
         outline: none;
     }
 
-    /* The Side Keypad Dock */
+    /* Floating Side Keypad Dock */
     .keypad-dock {
         position: fixed;
-        top: 0;
-        right: -400px; /* Hidden by default off-screen */
+        top: 50%;
+        right: -450px; /* Start hidden way off-screen */
+        transform: translateY(-50%); /* Center vertically */
         width: 320px;
-        height: 100dvh;
-        background: #181a23;
+        height: auto;
+        max-height: 90vh;
+        background: rgba(24, 26, 35, 0.85); /* Slightly transparent */
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 2.5rem; /* Fully rounded floating pill look */
         padding: 2rem 1.5rem;
-        box-shadow: -10px 0 40px rgba(0, 0, 0, 0.8);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
         transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         z-index: 50;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        border-left: 1px solid rgba(255, 255, 255, 0.05);
+        margin-right: 2rem; /* Gives it spacing from the edge */
     }
 
     /* Slide it in */
@@ -82,7 +84,6 @@
         right: 0;
     }
 
-    /* Circular Numpad Buttons */
     .numpad-btn {
         width: 70px;
         height: 70px;
@@ -111,18 +112,14 @@
     }
 </style>
 
-<!-- Background Container -->
 <div id="login-bg" class="relative flex items-center justify-center p-4">
     
-    <!-- Back Button -->
     <a href="/students/booth/" class="absolute top-6 left-6 z-20 text-white/60 hover:text-white flex items-center gap-2 text-sm font-semibold transition px-4 py-2 rounded-full bg-black/20 hover:bg-black/40 backdrop-blur-md border border-white/10">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         Back
     </a>
 
-    <!-- Wrapper for the sliding animation -->
     <div id="loginWrapper" class="login-wrapper">
-        <!-- Login Card -->
         <div class="relative z-10 w-full max-w-sm login-glass-panel p-8 pb-10">
             
             <div class="mb-8">
@@ -130,7 +127,6 @@
                 <p class="text-gray-400 text-sm mt-2">Welcome back, please login to your account.</p>
             </div>
 
-            <!-- Django Messages -->
             {% if messages %}
                 {% for message in messages %}
                     <div class="bg-red-500/20 border border-red-500/50 text-red-200 px-4 py-3 rounded-xl mb-6 text-center font-semibold text-sm">
@@ -142,7 +138,6 @@
             <form method="POST" id="loginForm">
                 {% csrf_token %}
                 
-                <!-- Admission Number -->
                 <div class="mb-4 relative">
                     <input type="text" name="admission_number" id="admissionNumber" required
                         class="w-full glass-input text-lg px-5 py-4 rounded-2xl placeholder-gray-400"
@@ -152,7 +147,6 @@
                     </svg>
                 </div>
 
-                <!-- PIN Input -->
                 <div class="mb-8 relative">
                     <input type="password" name="pin" id="pinInput" required
                         class="w-full glass-input text-lg px-5 py-4 rounded-2xl placeholder-gray-400"
@@ -163,13 +157,11 @@
                     </svg>
                 </div>
 
-                <!-- Login Button -->
                 <button type="submit" class="w-full bg-[#5d9ca2]/80 hover:bg-[#5d9ca2] text-white font-bold text-lg py-4 rounded-2xl transition shadow-lg border border-white/10">
                     Login
                 </button>
             </form>
 
-            <!-- Powered by Nexora -->
             <div class="mt-8 text-center">
                 <p class="text-xs text-gray-500/70 font-semibold tracking-widest uppercase">Powered by Nexora</p>
             </div>
@@ -177,7 +169,7 @@
     </div>
 </div>
 
-<!-- Side Sliding Numpad -->
+<!-- Floating Side Keypad -->
 <div id="keypadDock" class="keypad-dock">
     <div class="grid grid-cols-3 gap-y-6 gap-x-2">
         <button type="button" onclick="pressNum('1')" class="numpad-btn">1</button>
@@ -197,8 +189,7 @@
         </button>
     </div>
     
-    <!-- Done Button -->
-    <button type="button" onclick="hideKeypad()" class="w-full mt-10 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 rounded-xl transition">
+    <button type="button" onclick="hideKeypad()" class="w-full mt-6 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 rounded-xl transition">
         Done
     </button>
 </div>
@@ -217,7 +208,6 @@
     function showKeypad(inputElement) {
         activeInput = inputElement;
         keypadDock.classList.add('active');
-        // If screen is large enough, shift the login card to the left
         if (window.innerWidth > 768) {
             loginWrapper.classList.add('shift-left');
         }
@@ -228,20 +218,16 @@
         loginWrapper.classList.remove('shift-left');
     }
 
-    // Attach click listeners
     admissionNumber.addEventListener('focus', () => showKeypad(admissionNumber));
     admissionNumber.addEventListener('click', () => showKeypad(admissionNumber));
     
     pinInput.addEventListener('focus', () => showKeypad(pinInput));
     pinInput.addEventListener('click', () => showKeypad(pinInput));
 
-    // Handle number presses
     function pressNum(num) {
         if (!activeInput) return;
-        
         if (activeInput === pinInput && activeInput.value.length >= 4) return;
         if (activeInput === admissionNumber && activeInput.value.length >= 10) return;
-
         activeInput.value += num;
     }
 
@@ -255,7 +241,6 @@
         activeInput.value = '';
     }
 
-    // Hide keypad if user clicks outside of it
     document.addEventListener('click', function(event) {
         if (!keypadDock.contains(event.target) && 
             event.target !== admissionNumber && 
