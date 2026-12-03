@@ -1,75 +1,427 @@
 {% extends 'students/base.html' %}
+{% load static %}
 
 {% block content %}
-<!-- Hidden CSRF token for the JavaScript API call -->
-{% csrf_token %}
 
-<div class="flex-1 flex flex-col p-6 h-full w-full max-w-4xl mx-auto relative bg-gray-900">
-    
-    <!-- Header -->
-    <header class="flex justify-between items-center mb-8 border-b border-gray-800 pb-4">
-        <div>
-            <h1 class="text-3xl font-bold text-white">Make a Call</h1>
-            <p class="text-gray-400 mt-1">Select a guardian to call</p>
+<style>
+    /* Main Layout Background */
+    #calling-dashboard {
+        display: flex;
+        height: 100dvh;
+        width: 100vw;
+        background-color: #f8fafc; /* Very light grey matching your image */
+        font-family: 'Inter', sans-serif;
+        overflow: hidden;
+    }
+
+    /* Sidebar Styling */
+    .sidebar {
+        width: 260px;
+        background-color: #1e293b; /* Dark slate */
+        color: #94a3b8;
+        display: flex;
+        flex-direction: column;
+        padding: 2rem 1.5rem;
+        border-top-right-radius: 2rem;
+        border-bottom-right-radius: 2rem;
+        flex-shrink: 0;
+    }
+
+    .sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: 1rem;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        color: #94a3b8;
+    }
+
+    .sidebar-item:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+        color: white;
+    }
+
+    .sidebar-item.active {
+        background-color: #10b981; /* Emerald green */
+        color: white;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+    }
+
+    /* Credit Circle Widget */
+    .credit-circle-container {
+        margin-top: auto;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #fcd34d, #f59e0b); /* Gold/Orange gradient */
+        color: #78350f;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3);
+    }
+
+    .credit-circle-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    /* Main Content Area */
+    .main-content {
+        flex: 1;
+        padding: 2.5rem 3rem;
+        overflow-y: auto;
+    }
+
+    /* Custom Table Styling */
+    .contact-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 0.75rem;
+    }
+
+    .contact-table th {
+        text-align: left;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: #94a3b8;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        padding-bottom: 0.5rem;
+        padding-left: 1rem;
+    }
+
+    .contact-table tr {
+        transition: all 0.2s;
+    }
+
+    .contact-table tbody tr {
+        background-color: white;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        border-radius: 1rem;
+    }
+
+    .contact-table tbody tr:hover {
+        transform: scale(1.005);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .contact-table td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .contact-table td:first-child {
+        border-left: 1px solid #f1f5f9;
+        border-top-left-radius: 1rem;
+        border-bottom-left-radius: 1rem;
+    }
+
+    .contact-table td:last-child {
+        border-right: 1px solid #f1f5f9;
+        border-top-right-radius: 1rem;
+        border-bottom-right-radius: 1rem;
+    }
+
+    /* Avatar */
+    .table-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #1e293b;
+        background-color: #e2e8f0;
+        flex-shrink: 0;
+    }
+
+    .btn-call {
+        background-color: #10b981;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        font-weight: 600;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-call:hover {
+        background-color: #059669;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Hidden utility for toggling views */
+    .hidden-view {
+        display: none !important;
+    }
+</style>
+
+<div id="calling-dashboard">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 mb-8 px-2">
+            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-[#10b981]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+            </div>
+            <h1 class="text-xl font-bold text-white tracking-wide">Nexora</h1>
         </div>
-        
-        <!-- Back to Homescreen -->
-        <a href="/students/student-homescreen/" class="bg-gray-800 hover:bg-gray-700 text-white px-5 py-3 rounded-xl border border-gray-700 transition flex items-center gap-2 font-semibold">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-            Back
-        </a>
-    </header>
 
-    <!-- Balance Banner -->
-    <div class="bg-blue-900/30 border border-blue-500/30 rounded-2xl p-4 mb-8 flex justify-between items-center">
-        <span class="text-blue-200 font-semibold text-lg">Available Credit</span>
-        <span class="text-white font-bold text-2xl">KES {{ balance }}</span>
+        <!-- Navigation -->
+        <nav class="flex flex-col gap-2">
+            <!-- Dashboard (Home) -->
+            <a href="/students/student-homescreen/" class="sidebar-item">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                Dashboard
+            </a>
+
+            <!-- Activity (Call Logs - Toggles View) -->
+            <div id="nav-activity" class="sidebar-item" onclick="toggleView('activity')">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                Activity
+            </div>
+
+            <!-- Contacts (Active by default) -->
+            <div id="nav-contacts" class="sidebar-item active" onclick="toggleView('contacts')">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                Contacts
+            </div>
+        </nav>
+
+        <!-- Credit Balance Circle -->
+        <div class="credit-circle-container">
+            <div class="credit-circle-inner">
+                <span class="text-2xl font-black">{{ balance }}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider mt-1 opacity-80">KES<br>Credit</span>
+            </div>
+        </div>
     </div>
 
-    <!-- Contacts Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {% for contact in contacts %}
-        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 hover:border-blue-500 transition flex items-center justify-between group">
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- Top Bar -->
+        <header class="flex justify-between items-center mb-8">
+            <!-- Dynamic Title -->
             <div class="flex items-center gap-4">
-                <!-- Avatar Circle -->
-                <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-700 rounded-full flex items-center justify-center text-xl font-bold text-white shadow-lg">
-                    {{ contact.full_name|first|upper }}
+                <h2 id="view-title" class="text-3xl font-bold text-slate-800">Contacts</h2>
+                <span id="contact-count" class="bg-[#10b981] text-white text-xs font-bold px-3 py-1 rounded-full">{{ contacts|length }} Contacts</span>
+            </div>
+
+            <!-- Right Side: Time and User Profile -->
+            <div class="flex items-center gap-6">
+                <!-- Live Time (Requirement 7) -->
+                <div class="text-right">
+                    <p class="text-sm font-bold text-slate-700" id="live-time">00:00</p>
+                    <p class="text-xs text-slate-400 font-medium" id="live-date">Date</p>
                 </div>
-                <div>
-                    <h3 class="text-xl font-bold text-white">{{ contact.full_name }}</h3>
-                    <p class="text-gray-400">{{ contact.relationship }} • {{ contact.phone_number }}</p>
+                <!-- Avatar -->
+                <div class="w-10 h-10 bg-[#1e293b] rounded-full flex items-center justify-center text-white font-bold cursor-pointer">
+                    {{ student.first_name|first|upper }}
                 </div>
             </div>
-            
-            <!-- Call Button -->
-            <button onclick="initiateCall(this, '{{ contact.id }}', '{{ contact.full_name }}')" class="bg-blue-600 hover:bg-blue-500 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.4)] transition group-hover:scale-110">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-            </button>
-        </div>
-        {% empty %}
-        <!-- If no contacts exist -->
-        <div class="col-span-full bg-gray-800/50 p-8 rounded-2xl border border-gray-700 text-center">
-            <p class="text-gray-400 text-lg">No authorized contacts found.</p>
-            <p class="text-sm text-gray-500 mt-2">Please contact the school administrator to add a guardian.</p>
-        </div>
-        {% endfor %}
-    </div>
+        </header>
 
+        <!-- SEARCH BAR (Only shows in contacts view) -->
+        <div id="search-container" class="mb-6 relative w-full max-w-md">
+            <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 transform -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <input type="text" id="search-input" placeholder="Search by name or relationship..." class="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10b981] focus:border-transparent text-sm text-slate-700 shadow-sm transition-all">
+        </div>
+
+        <!-- 1. CONTACTS VIEW -->
+        <div id="view-contacts" class="w-full">
+            <table class="contact-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Relationship</th>
+                        <th>Phone Number</th>
+                        <th>Status</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="contact-list">
+                    {% for contact in contacts %}
+                    <tr class="contact-row">
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <div class="table-avatar">{{ contact.full_name|first|upper }}</div>
+                                <span class="font-bold text-slate-700">{{ contact.full_name }}</span>
+                            </div>
+                        </td>
+                        <td class="text-slate-500 text-sm font-medium">{{ contact.relationship }}</td>
+                        <td class="text-slate-500 text-sm font-medium">{{ contact.phone_number }}</td>
+                        <td>
+                            {% if contact.is_authorized %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                                    <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span> Active
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                                    <span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span> Inactive
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            <button onclick="initiateCall(this, '{{ contact.id }}', '{{ contact.full_name }}')" class="btn-call">
+                                Call
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-10 text-slate-400 font-medium">
+                            No contacts found. Please ask the administrator to add one.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 2. ACTIVITY VIEW (Call Logs) -->
+        <div id="view-activity" class="hidden-view w-full">
+            <table class="contact-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Contact</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Mock Data for UI purposes -->
+                    <tr>
+                        <td class="text-slate-500 text-sm">Today, 10:23 AM</td>
+                        <td class="font-bold text-slate-700">Robert Doe</td>
+                        <td class="text-slate-500 text-sm">02:15</td>
+                        <td><span class="text-xs font-bold text-green-600">Completed</span></td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 text-sm">Yesterday, 04:45 PM</td>
+                        <td class="font-bold text-slate-700">Robert Doe</td>
+                        <td class="text-slate-500 text-sm">00:45</td>
+                        <td><span class="text-xs font-bold text-green-600">Completed</span></td>
+                    </tr>
+                     <tr>
+                        <td class="text-slate-500 text-sm">12 Dec 2026, 09:10 AM</td>
+                        <td class="font-bold text-slate-700">Robert Doe</td>
+                        <td class="text-slate-500 text-sm">--:--</td>
+                        <td><span class="text-xs font-bold text-red-500">Cancelled</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
 </div>
+
+<!-- Hidden CSRF Token for API -->
+<div class="hidden">{% csrf_token %}</div>
+
+<!-- Full Screen Call Overlay -->
+<div id="active-call-overlay" class="fixed inset-0 bg-[#1e293b]/95 backdrop-blur-md z-[100] flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="w-32 h-32 bg-[#10b981]/20 rounded-full flex items-center justify-center mb-8 relative">
+        <div class="absolute inset-0 border-4 border-[#10b981] rounded-full animate-ping opacity-20"></div>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-[#10b981] animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+    </div>
+    <h2 class="text-3xl font-bold text-white mb-2">Calling...</h2>
+    <p id="active-contact-name" class="text-xl text-slate-300 mb-12">Parent Name</p>
+    
+    <a href="/students/student-homescreen/" class="bg-red-500 hover:bg-red-600 text-white px-10 py-4 rounded-xl font-bold transition shadow-[0_0_30px_rgba(239,68,68,0.3)] flex items-center gap-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform rotate-[135deg]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+        End Call
+    </a>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    function initiateCall(btn, contactId, contactName) {
-        // 1. Change the button to show it's loading
-        const originalContent = btn.innerHTML;
-        btn.innerHTML = `<svg class="animate-spin h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
-        btn.disabled = true;
+    // --- 1. LIVE CLOCK ---
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('live-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('live-date').textContent = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
 
-        // 2. Get the CSRF Token
+    // --- 2. TOGGLE VIEWS (Contacts vs Activity) ---
+    function toggleView(viewName) {
+        const contactView = document.getElementById('view-contacts');
+        const activityView = document.getElementById('view-activity');
+        const searchContainer = document.getElementById('search-container');
+        const navContacts = document.getElementById('nav-contacts');
+        const navActivity = document.getElementById('nav-activity');
+        const viewTitle = document.getElementById('view-title');
+        const contactCount = document.getElementById('contact-count');
+
+        if (viewName === 'contacts') {
+            contactView.classList.remove('hidden-view');
+            activityView.classList.add('hidden-view');
+            searchContainer.classList.remove('hidden-view');
+            
+            navContacts.classList.add('active');
+            navActivity.classList.remove('active');
+            
+            viewTitle.textContent = "Contacts";
+            contactCount.classList.remove('hidden-view');
+        } else {
+            contactView.classList.add('hidden-view');
+            activityView.classList.remove('hidden-view');
+            searchContainer.classList.add('hidden-view'); // Hide search in activity
+            
+            navActivity.classList.add('active');
+            navContacts.classList.remove('active');
+            
+            viewTitle.textContent = "Call Logs";
+            contactCount.classList.add('hidden-view'); // Hide count in activity
+        }
+    }
+
+    // --- 3. SEARCH FUNCTIONALITY ---
+    document.getElementById('search-input').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('.contact-row');
+        
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            if (text.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+
+    // --- 4. INITIATE CALL ---
+    function initiateCall(btn, contactId, contactName) {
+        const originalText = btn.textContent;
+        btn.textContent = "...";
+        btn.disabled = true;
+        
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-        // 3. Talk to the Django API
         fetch('/students/api/check-call-readiness/', {
             method: 'POST',
             headers: {
@@ -81,54 +433,20 @@
         .then(response => response.json().then(data => ({ status: response.status, body: data })))
         .then(res => {
             if (res.status === 200 && res.body.ready) {
-                // SUCCESS! Show the "Calling..." screen
-                showCallingScreen(contactName, res.body.available_balance);
+                // Show the active call screen
+                document.getElementById('active-contact-name').textContent = contactName;
+                document.getElementById('active-call-overlay').classList.remove('opacity-0', 'pointer-events-none');
             } else {
-                // FAILED (Insufficient funds, unauthorized contact, etc.)
                 alert("Cannot connect call: " + (res.body.error || "Unknown error"));
-                btn.innerHTML = originalContent;
+                btn.textContent = originalText;
                 btn.disabled = false;
             }
         })
         .catch(error => {
-            console.error('Error:', error);
             alert("Network error. Could not reach the server.");
-            btn.innerHTML = originalContent;
+            btn.textContent = originalText;
             btn.disabled = false;
         });
-    }
-
-    // Function to show the active call screen
-    function showCallingScreen(contactName, balance) {
-        // Hide the contacts grid and header
-        document.querySelector('header').style.display = 'none';
-        document.querySelector('.grid').style.display = 'none';
-        document.querySelector('.bg-blue-900\\/30').style.display = 'none'; // Hide balance banner
-        
-        // Create the active call UI
-        const mainContainer = document.querySelector('.flex-1.flex.flex-col.p-6');
-        
-        const callUI = document.createElement('div');
-        callUI.className = "flex flex-col items-center justify-center h-full w-full absolute inset-0 bg-gray-900 z-50";
-        callUI.innerHTML = `
-            <div class="w-32 h-32 bg-blue-600 rounded-full flex items-center justify-center mb-8 shadow-[0_0_80px_rgba(37,99,235,0.6)] animate-pulse">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-white animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-            </div>
-            <h2 class="text-4xl font-bold text-white mb-2">Calling...</h2>
-            <p class="text-2xl text-blue-300 font-semibold mb-8">${contactName}</p>
-            
-            <div class="bg-gray-800 px-6 py-3 rounded-xl border border-gray-700 mb-12">
-                <p class="text-gray-400 text-sm uppercase tracking-wider mb-1">Balance</p>
-                <p class="text-white font-bold text-xl">KES ${balance}</p>
-            </div>
-            
-            <a href="/students/student-homescreen/" class="bg-red-600 hover:bg-red-500 text-white px-12 py-4 rounded-full font-bold text-xl transition shadow-lg flex items-center gap-3">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform rotate-[135deg]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-                End Call
-            </a>
-        `;
-        
-        mainContainer.appendChild(callUI);
     }
 </script>
 {% endblock %}
