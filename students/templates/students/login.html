@@ -1,111 +1,581 @@
 {% extends 'students/base.html' %}
+{% load static %}
 
 {% block content %}
-<div class="flex-1 flex flex-col items-center justify-center p-6 h-full">
 
-    <!-- Back Button to Lockscreen -->
-    <a href="{% url 'booth-lockscreen' %}" class="absolute top-8 left-8 text-gray-400 hover:text-white flex items-center gap-2 text-lg font-semibold transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-        Back
-    </a>
-
-    <div class="w-full max-w-md bg-gray-800 rounded-3xl shadow-2xl p-8 border border-gray-700">
-        <h2 class="text-3xl font-bold text-center mb-2">Student Login</h2>
-        <p class="text-gray-400 text-center mb-8">Enter your details to start calling</p>
-
-        <!-- Django Messages (For errors) -->
-        {% if messages %}
-            {% for message in messages %}
-                <div class="bg-red-500/20 border border-red-500 text-red-300 px-4 py-3 rounded-xl mb-6 text-center font-semibold animate-pulse">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="POST" id="loginForm">
-            {% csrf_token %}
-            
-            <!-- Admission Number Input -->
-            <div class="mb-6">
-                <label class="block text-gray-400 text-sm font-bold mb-2 ml-1">Admission Number</label>
-                <input type="text" name="admission_number" id="admissionNumber" required
-                    class="w-full bg-gray-900 text-white text-2xl tracking-widest px-4 py-4 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/50 border border-gray-700"
-                    placeholder="e.g. 1024">
-            </div>
-
-            <!-- Hidden PIN Input (The actual form submits this) -->
-            <div class="mb-6">
-                <label class="block text-gray-400 text-sm font-bold mb-2 ml-1">PIN</label>
-                <input type="password" name="pin" id="pinInput" required
-                    class="w-full bg-gray-900 text-white text-center text-4xl tracking-[1em] px-4 py-4 rounded-xl border border-gray-700 focus:outline-none"
-                    readonly> <!-- Readonly so they MUST use the keypad -->
-            </div>
-
-            <!-- Custom Touch Number Pad -->
-            <div class="grid grid-cols-3 gap-3 mb-8">
-                <button type="button" onclick="pressNum('1')" class="numpad-btn">1</button>
-                <button type="button" onclick="pressNum('2')" class="numpad-btn">2</button>
-                <button type="button" onclick="pressNum('3')" class="numpad-btn">3</button>
-                <button type="button" onclick="pressNum('4')" class="numpad-btn">4</button>
-                <button type="button" onclick="pressNum('5')" class="numpad-btn">5</button>
-                <button type="button" onclick="pressNum('6')" class="numpad-btn">6</button>
-                <button type="button" onclick="pressNum('7')" class="numpad-btn">7</button>
-                <button type="button" onclick="pressNum('8')" class="numpad-btn">8</button>
-                <button type="button" onclick="pressNum('9')" class="numpad-btn">9</button>
-                <button type="button" onclick="clearPin()" class="numpad-btn text-red-400 hover:text-red-300">Clear</button>
-                <button type="button" onclick="pressNum('0')" class="numpad-btn">0</button>
-                <button type="button" onclick="deletePin()" class="numpad-btn text-yellow-400 hover:text-yellow-300">⌫</button>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xl py-5 rounded-2xl transition shadow-[0_0_30px_rgba(37,99,235,0.4)]">
-                Login
-            </button>
-        </form>
-    </div>
-</div>
-{% endblock %}
-
-{% block extra_js %}
 <style>
-    /* Styling for the number pad buttons */
-    .numpad-btn {
-        background-color: #1f2937; /* bg-gray-800 */
-        padding: 1.25rem 0;
-        font-size: 1.75rem;
-        font-weight: bold;
-        border-radius: 1rem;
-        border: 1px solid #374151; /* border-gray-700 */
-        transition: all 0.1s;
+    #lockscreen-bg {
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+        height: 100dvh;
+        min-height: 480px;
+        overflow: hidden;
+        color: white;
+        background-color: #020b20;
+        background-size: cover;
+        background-position: center;
+        user-select: none;
+        -webkit-user-select: none;
     }
-    .numpad-btn:active {
-        background-color: #374151;
-        transform: scale(0.95);
+
+    .lock-glass {
+        background: rgba(160, 190, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
     }
-</style>
 
-<script>
-    const pinInput = document.getElementById('pinInput');
-    const admissionNumber = document.getElementById('admissionNumber');
+    .lock-top-icon {
+        filter: drop-shadow(0 0 8px rgba(180, 220, 255, .45));
+    }
 
-    // When a number is clicked on the keypad
-    function pressNum(num) {
-        if (pinInput.value.length < 4) { // Max 4 digits
-            pinInput.value += num;
+    #clock {
+        font-size: clamp(6rem, 22vw, 22rem);
+        font-weight: 300;
+        line-height: .9;
+        letter-spacing: -.075em;
+        white-space: nowrap;
+        color: rgba(225, 239, 255, .79);
+        text-shadow: 0 0 35px rgba(100, 170, 255, .12);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .widget-text {
+        text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+    }
+
+    #fingerprint-btn {
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: rgba(30, 60, 115, .30);
+        border: 1px solid rgba(200, 225, 255, .2);
+        box-shadow: 0 0 24px rgba(50, 120, 255, .08),
+                    inset 0 0 18px rgba(255, 255, 255, .025);
+        cursor: pointer;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background .2s, transform .15s, box-shadow .2s;
+    }
+
+    #fingerprint-btn:active {
+        transform: scale(.96);
+    }
+
+    #fingerprint-btn.is-pressing {
+        background: rgba(100, 160, 255, .28);
+        box-shadow: 0 0 28px rgba(100, 175, 255, .35);
+    }
+
+    #fingerprint-icon {
+        width: 43px;
+        height: 43px;
+        color: rgba(222, 218, 255, .86);
+        filter: drop-shadow(0 0 8px rgba(165, 180, 255, .35));
+        transition: color .2s;
+    }
+
+    #fingerprint-btn.is-pressing #fingerprint-icon {
+        color: #ffffff;
+    }
+
+    #progress-ring {
+        stroke-dasharray: 264;
+        stroke-dashoffset: 264;
+        stroke-linecap: round;
+        transition: stroke-dashoffset .04s linear;
+    }
+
+    .mini-clock-box {
+        background: rgba(150, 185, 245, .19);
+        border: 1px solid rgba(255, 255, 255, .06);
+        border-radius: 6px;
+        padding: 3px 5px;
+        min-width: 35px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+        #lockscreen-bg {
+            min-height: 440px;
+            background-position: center center;
+        }
+
+        #clock {
+            font-size: clamp(5rem, 23vw, 10rem);
+        }
+
+        #fingerprint-btn {
+            width: 76px;
+            height: 76px;
         }
     }
 
-    // Backspace
-    function deletePin() {
-        pinInput.value = pinInput.value.slice(0, -1);
+    @media (max-height: 550px) {
+        #fingerprint-btn {
+            width: 62px;
+            height: 62px;
+        }
+
+        #fingerprint-icon {
+            width: 34px;
+            height: 34px;
+        }
+    }
+</style>
+
+<div
+    id="lockscreen-bg"
+    class="w-full relative"
+    style="background-image: url('{% static 'students/wallpapers/wallpaper1.jpg' %}');"
+>
+    <!-- Subtle darkening to preserve readability -->
+    <div class="absolute inset-0 pointer-events-none"
+         style="background: linear-gradient(
+            180deg,
+            rgba(0, 5, 18, .43) 0%,
+            transparent 34%,
+            transparent 64%,
+            rgba(0, 6, 22, .48) 100%
+         ); z-index: 0;">
+    </div>
+
+    <!-- TOP: Lock icon and live date -->
+    <header class="absolute top-0 left-0 w-full flex flex-col items-center pt-5 sm:pt-7 z-20 pointer-events-none">
+        <svg class="lock-top-icon w-6 h-6 mb-2"
+             viewBox="0 0 24 24"
+             fill="currentColor"
+             aria-hidden="true">
+            <path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2ZM9 6a3 3 0 0 1 6 0v2H9Zm3 11a2 2 0 1 1 1-3.73V16a1 1 0 0 1-2 0v-2.73A2 2 0 0 1 12 17Z"/>
+        </svg>
+
+        <p id="date-text"
+           class="text-sm sm:text-lg font-medium tracking-wide text-white/95 widget-text whitespace-nowrap">
+            Thu, 03 Dec, 2026
+        </p>
+    </header>
+
+    <!-- TOP LEFT: Weather widget -->
+    <aside class="absolute top-16 sm:top-[4.5rem] left-4 sm:left-6 z-20 pointer-events-none widget-text">
+        <div class="flex items-center gap-1.5 text-sm sm:text-base font-medium">
+            <!-- Moon/weather icon -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.5 2a9.5 9.5 0 1 0 9.5 9.5c0-.5-.04-1-.12-1.48A7.5 7.5 0 0 1 12.5 2Z"/>
+                <path d="M18 2v4m-2-2h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span id="weather-temp">60°</span>
+        </div>
+
+        <p id="weather-condition" class="text-xs sm:text-sm text-white/95">
+            Clear
+        </p>
+
+        <p class="text-xs sm:text-sm text-white/60">
+            H:84° L:51°
+        </p>
+    </aside>
+
+    <!-- TOP RIGHT: Connection and battery -->
+    <aside class="absolute top-3 right-4 sm:right-6 z-20 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm text-white/95 widget-text">
+        <!-- Wi-Fi icon -->
+        <svg id="wifi-icon" class="w-5 h-5 sm:w-6 sm:h-6"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.5"
+             stroke-linecap="round"
+             aria-label="Network status">
+            <path d="M2 8.5a16 16 0 0 1 20 0"/>
+            <path d="M5 12a11 11 0 0 1 14 0"/>
+            <path d="M8.5 15.5a6 6 0 0 1 7 0"/>
+            <circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+
+        <span id="network-label" class="sr-only">Online</span>
+
+        <span id="battery-percent" class="tabular-nums">33%</span>
+
+        <!-- Battery icon -->
+        <svg class="w-9 h-5 sm:w-10 sm:h-5"
+             viewBox="0 0 42 22"
+             fill="none"
+             aria-label="Battery level">
+            <rect x="1" y="2" width="34" height="18" rx="3"
+                  stroke="currentColor" stroke-width="1.5" opacity=".9"/>
+            <path d="M38 7v8a3 3 0 0 0 0-8Z"
+                  fill="currentColor" opacity=".85"/>
+            <rect id="battery-fill" x="4" y="5" width="9" height="12"
+                  rx="1.5" fill="currentColor"/>
+        </svg>
+    </aside>
+
+    <!-- LEFT MIDDLE: Small live clock widget -->
+    <aside class="absolute left-4 sm:left-6 top-[27%] sm:top-[29%] z-20 flex items-center gap-3 sm:gap-4 pointer-events-none">
+        <div class="w-[58px] h-[58px] sm:w-[62px] sm:h-[62px] rounded-full lock-glass flex flex-col items-center justify-center widget-text">
+            <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"
+                      stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span id="mini-clock" class="text-xs sm:text-sm font-semibold leading-none">6:58</span>
+            <span id="mini-period" class="text-[10px] leading-tight mt-0.5">AM</span>
+        </div>
+
+        <!-- Headphones-style widget from the reference -->
+        <svg class="w-12 h-12 sm:w-[58px] sm:h-[58px] text-white/35"
+             viewBox="0 0 48 48"
+             fill="currentColor"
+             aria-label="Audio">
+            <path d="M24 5A19 19 0 0 0 5 24v7a6 6 0 0 0 6 6h4V22H9a15 15 0 0 1 30 0h-6v15h4a6 6 0 0 0 6-6v-7A19 19 0 0 0 24 5Z"
+                  opacity=".85"/>
+            <rect x="19" y="37" width="10" height="7" rx="2" opacity=".65"/>
+        </svg>
+    </aside>
+
+    <!-- CENTER: Large translucent live time -->
+    <main class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+        <h1 id="clock"
+            class="font-light text-white/80 select-none"
+            aria-label="Current time">
+            10:32
+        </h1>
+    </main>
+
+    <!-- BOTTOM LEFT: Live digital clock and date -->
+    <aside class="absolute bottom-9 sm:bottom-10 left-4 sm:left-6 z-20 pointer-events-none widget-text">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="timer-hours" class="mini-clock-box text-2xl sm:text-3xl font-semibold">00</span>
+            <span id="timer-minutes" class="mini-clock-box text-2xl sm:text-3xl font-semibold">00</span>
+            <span id="timer-seconds" class="mini-clock-box text-2xl sm:text-3xl font-semibold">00</span>
+        </div>
+        <p id="bottom-date" class="text-xs sm:text-sm text-center mt-2 text-white/85">
+            Thu, Dec 03
+        </p>
+    </aside>
+
+    <!-- BOTTOM CENTER: Fingerprint hold-to-unlock -->
+    <div class="absolute bottom-7 sm:bottom-9 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center">
+        <button
+            id="fingerprint-btn"
+            type="button"
+            aria-label="Press and hold fingerprint to unlock"
+            aria-describedby="unlock-instruction"
+        >
+            <!-- Circular progress ring -->
+            <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
+                 viewBox="0 0 100 100"
+                 aria-hidden="true">
+                <circle cx="50" cy="50" r="42"
+                        stroke="rgba(255,255,255,.10)"
+                        stroke-width="2"
+                        fill="none"/>
+                <circle id="progress-ring"
+                        cx="50" cy="50" r="42"
+                        stroke="#dce8ff"
+                        stroke-width="2.5"
+                        fill="none"/>
+            </svg>
+
+            <!-- Fingerprint symbol -->
+            <svg id="fingerprint-icon"
+                 viewBox="0 0 48 48"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2.5"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <path d="M24 7a15 15 0 0 0-15 15"/>
+                <path d="M24 13a9 9 0 0 0-9 9"/>
+                <path d="M24 19a3 3 0 0 0-3 3c0 8-1 13-4 17"/>
+                <path d="M24 13a9 9 0 0 1 9 9c0 10-2 16-5 20"/>
+                <path d="M24 25c0 9-1 14-3 17"/>
+                <path d="M30 24c0 6-.5 11-2 15"/>
+                <path d="M18 25c0 5-.5 9-2 12"/>
+                <path d="M12 24c0 3-.3 5-1 7"/>
+                <path d="M36 24c0 3-.2 6-.7 8"/>
+            </svg>
+        </button>
+
+        <p id="unlock-instruction"
+           class="mt-3 text-[10px] sm:text-xs tracking-[.18em] uppercase font-semibold text-white/65 widget-text whitespace-nowrap">
+            Hold to Unlock
+        </p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    'use strict';
+
+    // --------------------------------------------------
+    // 1. DAILY WALLPAPER ROTATION
+    // --------------------------------------------------
+    const background = document.getElementById('lockscreen-bg');
+
+    const wallpapers = [
+        "{% static 'students/wallpapers/wallpaper1.jpg' %}",
+        "{% static 'students/wallpapers/wallpaper2.jpg' %}",
+        "{% static 'students/wallpapers/wallpaper3.jpg' %}",
+        "{% static 'students/wallpapers/wallpaper4.jpg' %}"
+    ];
+
+    function setDailyWallpaper() {
+        const now = new Date();
+        const startOfYear = new Date(now.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor(
+            (now - startOfYear) / 86400000
+        );
+        const index = dayOfYear % wallpapers.length;
+
+        background.style.backgroundImage =
+            `url("${wallpapers[index]}")`;
     }
 
-    // Clear all
-    function clearPin() {
-        pinInput.value = '';
+    setDailyWallpaper();
+
+    // --------------------------------------------------
+    // 2. LIVE MAIN CLOCK, DATE AND SMALL CLOCK
+    // --------------------------------------------------
+    const clock = document.getElementById('clock');
+    const dateText = document.getElementById('date-text');
+    const miniClock = document.getElementById('mini-clock');
+    const miniPeriod = document.getElementById('mini-period');
+    const bottomDate = document.getElementById('bottom-date');
+
+    const dateOptions = {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Africa/Nairobi' // Forces the date to match Kenyan time
+    };
+
+    function updateClock() {
+        const now = new Date();
+
+        // Main clock uses 24-hour time, like the design.
+        clock.textContent = new Intl.DateTimeFormat(undefined, {
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZone: 'Africa/Nairobi'
+        }).format(now);
+
+        // Example: Thu, 03 Dec 2026
+        dateText.textContent = new Intl.DateTimeFormat(
+            'en-GB',
+            dateOptions
+        ).format(now).replace(',', '');
+
+        // Small clock uses 12-hour time.
+        let hours = now.getHours();
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const period = hours >= 12 ? 'PM' : 'AM';
+
+        hours = hours % 12 || 12;
+
+        miniClock.textContent = `${hours}:${minutes}`;
+        miniPeriod.textContent = period;
+
+        // Bottom-left display: live HH MM SS.
+        document.getElementById('timer-hours').textContent =
+            String(now.getHours()).padStart(2, '0');
+
+        document.getElementById('timer-minutes').textContent =
+            String(now.getMinutes()).padStart(2, '0');
+
+        document.getElementById('timer-seconds').textContent =
+            String(now.getSeconds()).padStart(2, '0');
+
+        bottomDate.textContent = new Intl.DateTimeFormat(
+            'en-US',
+            { weekday: 'short', month: 'short', day: '2-digit', timeZone: 'Africa/Nairobi' }
+        ).format(now);
     }
 
-    // Focus on admission number by default so they can type it
-    admissionNumber.focus();
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --------------------------------------------------
+    // 3. NETWORK INDICATOR
+    // Browser connectivity status, not Wi-Fi signal strength.
+    // --------------------------------------------------
+    const wifiIcon = document.getElementById('wifi-icon');
+    const networkLabel = document.getElementById('network-label');
+
+    function updateNetworkStatus() {
+        const online = navigator.onLine;
+
+        networkLabel.textContent = online ? 'Online' : 'Offline';
+        wifiIcon.style.opacity = online ? '1' : '.35';
+        wifiIcon.setAttribute(
+            'aria-label',
+            online ? 'Network online' : 'Network offline'
+        );
+    }
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    updateNetworkStatus();
+
+    // --------------------------------------------------
+    // 4. BATTERY STATUS
+    // Uses the browser Battery API where supported.
+    // The display falls back to 33% if unavailable.
+    // --------------------------------------------------
+    const batteryPercent = document.getElementById('battery-percent');
+    const batteryFill = document.getElementById('battery-fill');
+
+    function displayBattery(level) {
+        const percent = Math.round(level * 100);
+
+        batteryPercent.textContent = `${percent}%`;
+        batteryFill.setAttribute(
+            'width',
+            String(28 * Math.max(0, Math.min(1, level)))
+        );
+    }
+
+    displayBattery(0.33);
+
+    if (navigator.getBattery) {
+        navigator.getBattery()
+            .then((battery) => {
+                function refreshBattery() {
+                    displayBattery(battery.level);
+                }
+
+                refreshBattery();
+
+                battery.addEventListener(
+                    'levelchange',
+                    refreshBattery
+                );
+
+                battery.addEventListener(
+                    'chargingchange',
+                    refreshBattery
+                );
+            })
+            .catch(() => {
+                // Keep the fallback display if access is unavailable.
+            });
+    }
+
+    // --------------------------------------------------
+    // 5. FINGERPRINT HOLD-TO-UNLOCK
+    // Hold for 3 seconds. Releasing early resets progress.
+    // --------------------------------------------------
+    const button = document.getElementById('fingerprint-btn');
+    const progressRing = document.getElementById('progress-ring');
+    const instruction = document.getElementById('unlock-instruction');
+
+    const circumference = 2 * Math.PI * 42;
+    const holdDuration = 3000;
+
+    progressRing.style.strokeDasharray = circumference;
+    progressRing.style.strokeDashoffset = circumference;
+
+    let holdStartedAt = 0;
+    let animationFrame = null;
+    let holding = false;
+    let unlocked = false;
+    let activePointerId = null;
+
+    function resetProgress() {
+        progressRing.style.strokeDashoffset = circumference;
+        button.classList.remove('is-pressing');
+        instruction.textContent = 'Hold to Unlock';
+    }
+
+    function stopHolding() {
+        holding = false;
+        activePointerId = null;
+
+        if (animationFrame !== null) {
+            cancelAnimationFrame(animationFrame);
+            animationFrame = null;
+        }
+
+        if (!unlocked) {
+            resetProgress();
+        }
+    }
+
+    function animateProgress() {
+        if (!holding || unlocked) return;
+
+        const elapsed = performance.now() - holdStartedAt;
+        const fraction = Math.min(elapsed / holdDuration, 1);
+
+        progressRing.style.strokeDashoffset =
+            circumference * (1 - fraction);
+
+        if (fraction >= 1) {
+            unlocked = true;
+            holding = false;
+            animationFrame = null;
+
+            progressRing.style.strokeDashoffset = '0';
+            button.classList.add('is-pressing');
+            instruction.textContent = 'Unlocking...';
+
+            // Preserve the existing Django login route.
+            window.location.href = '/students/student-login/';
+            return;
+        }
+
+        animationFrame = requestAnimationFrame(animateProgress);
+    }
+
+    button.addEventListener('pointerdown', (event) => {
+        if (unlocked || holding) return;
+
+        event.preventDefault();
+
+        holding = true;
+        activePointerId = event.pointerId;
+        holdStartedAt = performance.now();
+
+        button.classList.add('is-pressing');
+        instruction.textContent = 'Keep Holding...';
+
+        try {
+            button.setPointerCapture(event.pointerId);
+        } catch (_) {
+            // Pointer capture may not be supported in every browser.
+        }
+
+        animationFrame = requestAnimationFrame(animateProgress);
+    });
+
+    button.addEventListener('pointerup', (event) => {
+        if (activePointerId !== event.pointerId || unlocked) return;
+        stopHolding();
+    });
+
+    button.addEventListener('pointercancel', (event) => {
+        if (activePointerId !== event.pointerId) return;
+        stopHolding();
+    });
+
+    button.addEventListener('lostpointercapture', () => {
+        if (holding && !unlocked) {
+            stopHolding();
+        }
+    });
+
+})();
 </script>
 {% endblock %}
