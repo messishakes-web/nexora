@@ -4,86 +4,116 @@
 {% block content %}
 
 <style>
-    /* Solid deep gradient background - NO wallpaper */
     #login-bg {
         position: relative;
         width: 100%;
         height: 100dvh;
         min-height: 480px;
-        background: radial-gradient(circle at top right, #0f172a, #020617);
+        background-image: url('{% static 'students/wallpapers/login-bg.jpg' %}');
+        background-size: cover;
+        background-position: center;
+        background-color: #0b0914; /* Fallback dark purple */
         overflow: hidden;
         user-select: none;
         -webkit-user-select: none;
     }
 
+    /* The Glass Login Card */
     .login-glass-panel {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+        background: rgba(25, 25, 35, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        border-radius: 2rem;
     }
 
     .glass-input {
-        background: rgba(0, 0, 0, 0.4);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.15);
         color: white;
         transition: all 0.3s ease;
     }
 
     .glass-input:focus {
-        background: rgba(0, 0, 0, 0.6);
-        border-color: rgba(100, 170, 255, 0.6);
-        box-shadow: 0 0 15px rgba(100, 170, 255, 0.2);
+        background: rgba(0, 0, 0, 0.4);
+        border-color: rgba(167, 139, 250, 0.6); /* Purple accent */
+        box-shadow: 0 0 20px rgba(167, 139, 250, 0.2);
         outline: none;
     }
 
+    /* The Floating Keypad Dock */
+    .keypad-dock {
+        position: fixed;
+        bottom: -400px; /* Hidden by default */
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 380px;
+        background: #181a23; /* Dark solid dock color */
+        border-radius: 2.5rem 2.5rem 0 0;
+        padding: 1.5rem;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.8);
+        transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 50;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: none;
+    }
+
+    .keypad-dock.active {
+        bottom: 0;
+    }
+
+    /* Circular Numpad Buttons */
     .numpad-btn {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: rgba(255, 255, 255, 0.9);
-        border-radius: 1rem;
-        font-size: 1.75rem;
-        font-weight: 500;
-        padding: 1rem 0;
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: #1e202b;
+        color: #d1d5db;
+        font-size: 1.8rem;
+        font-weight: 400;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
         transition: all 0.1s;
+        box-shadow: inset 0 2px 4px rgba(255,255,255,0.02), 0 4px 6px rgba(0,0,0,0.3);
     }
 
     .numpad-btn:active {
-        background: rgba(100, 170, 255, 0.3);
-        transform: scale(0.95);
-        border-color: rgba(100, 170, 255, 0.5);
+        background: #2a2d3d;
+        transform: scale(0.92);
     }
 
     .numpad-btn.action-btn {
         font-size: 1rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
+        font-weight: 600;
+        color: #a78bfa;
     }
 </style>
 
-<!-- Solid Gradient Background -->
+<!-- Background Container -->
 <div id="login-bg" class="flex items-center justify-center p-4">
     
     <!-- Back Button -->
-    <a href="/students/booth/" class="absolute top-6 left-6 z-20 text-white/50 hover:text-white flex items-center gap-2 text-sm font-semibold transition bg-white/5 px-4 py-2 rounded-full border border-white/5 hover:bg-white/10">
+    <a href="/students/booth/" class="absolute top-6 left-6 z-20 text-white/60 hover:text-white flex items-center gap-2 text-sm font-semibold transition px-4 py-2 rounded-full bg-black/20 hover:bg-black/40 backdrop-blur-md border border-white/10">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         Back
     </a>
 
-    <!-- Main Login Card -->
-    <div class="relative z-10 w-full max-w-md login-glass-panel rounded-[2rem] p-6 sm:p-8">
+    <!-- Login Card -->
+    <div class="relative z-10 w-full max-w-sm login-glass-panel p-8 pb-10">
         
-        <div class="text-center mb-6">
-            <h2 class="text-3xl font-light text-white tracking-wide">Student Login</h2>
-            <p class="text-blue-200/50 text-sm mt-1">Enter your details to start calling</p>
+        <div class="mb-8">
+            <h2 class="text-4xl font-bold text-white tracking-tight">Login</h2>
+            <p class="text-gray-400 text-sm mt-2">Welcome back, please login to your account.</p>
         </div>
 
-        <!-- Django Messages (For errors) -->
+        <!-- Django Messages -->
         {% if messages %}
             {% for message in messages %}
-                <div class="bg-red-500/10 border border-red-500/30 text-red-200 px-4 py-3 rounded-xl mb-4 text-center font-semibold text-sm animate-pulse">
+                <div class="bg-red-500/20 border border-red-500/50 text-red-200 px-4 py-3 rounded-xl mb-6 text-center font-semibold text-sm">
                     {{ message }}
                 </div>
             {% endfor %}
@@ -92,72 +122,126 @@
         <form method="POST" id="loginForm">
             {% csrf_token %}
             
-            <!-- Admission Number Input -->
-            <div class="mb-4">
-                <label class="block text-blue-200/60 text-xs font-bold mb-2 ml-1 uppercase tracking-wider">Admission Number</label>
+            <!-- Admission Number -->
+            <div class="mb-4 relative">
                 <input type="text" name="admission_number" id="admissionNumber" required
-                    class="w-full glass-input text-xl tracking-widest px-4 py-3 rounded-xl placeholder-white/20"
-                    placeholder="e.g. 1024">
+                    class="w-full glass-input text-lg px-5 py-4 rounded-2xl placeholder-gray-400"
+                    placeholder="User Name / Adm No.">
+                <!-- Person Icon -->
+                <svg class="w-6 h-6 text-gray-400 absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
             </div>
 
             <!-- PIN Input -->
-            <div class="mb-6">
-                <label class="block text-blue-200/60 text-xs font-bold mb-2 ml-1 uppercase tracking-wider">PIN</label>
+            <div class="mb-8 relative">
                 <input type="password" name="pin" id="pinInput" required
-                    class="w-full glass-input text-center text-3xl tracking-[0.5em] px-4 py-3 rounded-xl placeholder-white/20"
-                    readonly placeholder="••••"> <!-- Readonly forces the numpad -->
+                    class="w-full glass-input text-lg px-5 py-4 rounded-2xl placeholder-gray-400"
+                    readonly placeholder="Password">
+                <!-- Eye Icon -->
+                <svg class="w-6 h-6 text-gray-400 absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
             </div>
 
-            <!-- Custom Touch Number Pad -->
-            <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
-                <button type="button" onclick="pressNum('1')" class="numpad-btn">1</button>
-                <button type="button" onclick="pressNum('2')" class="numpad-btn">2</button>
-                <button type="button" onclick="pressNum('3')" class="numpad-btn">3</button>
-                <button type="button" onclick="pressNum('4')" class="numpad-btn">4</button>
-                <button type="button" onclick="pressNum('5')" class="numpad-btn">5</button>
-                <button type="button" onclick="pressNum('6')" class="numpad-btn">6</button>
-                <button type="button" onclick="pressNum('7')" class="numpad-btn">7</button>
-                <button type="button" onclick="pressNum('8')" class="numpad-btn">8</button>
-                <button type="button" onclick="pressNum('9')" class="numpad-btn">9</button>
-                <button type="button" onclick="clearPin()" class="numpad-btn action-btn text-red-400 hover:text-red-300">Clear</button>
-                <button type="button" onclick="pressNum('0')" class="numpad-btn">0</button>
-                <button type="button" onclick="deletePin()" class="numpad-btn flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414A2 2 0 0110.828 5H21a2 2 0 012 2v10a2 2 0 01-2 2h-10.172a2 2 0 01-1.414-.586L3 12z" /></svg>
-                </button>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit" class="w-full bg-blue-600/80 hover:bg-blue-500 text-white font-bold text-lg py-4 rounded-xl transition shadow-[0_0_30px_rgba(37,99,235,0.3)] border border-blue-400/30">
+            <!-- Login Button -->
+            <button type="submit" class="w-full bg-[#5d9ca2]/80 hover:bg-[#5d9ca2] text-white font-bold text-lg py-4 rounded-2xl transition shadow-lg border border-white/10">
                 Login
             </button>
         </form>
+
+        <!-- Powered by Nexora -->
+        <div class="mt-8 text-center">
+            <p class="text-xs text-gray-500/70 font-semibold tracking-widest uppercase">Powered by Nexora</p>
+        </div>
     </div>
 </div>
+
+<!-- Floating Numpad Dock -->
+<div id="keypadDock" class="keypad-dock">
+    <div class="grid grid-cols-3 gap-y-4 gap-x-2">
+        <button type="button" onclick="pressNum('1')" class="numpad-btn">1</button>
+        <button type="button" onclick="pressNum('2')" class="numpad-btn">2</button>
+        <button type="button" onclick="pressNum('3')" class="numpad-btn">3</button>
+        <button type="button" onclick="pressNum('4')" class="numpad-btn">4</button>
+        <button type="button" onclick="pressNum('5')" class="numpad-btn">5</button>
+        <button type="button" onclick="pressNum('6')" class="numpad-btn">6</button>
+        <button type="button" onclick="pressNum('7')" class="numpad-btn">7</button>
+        <button type="button" onclick="pressNum('8')" class="numpad-btn">8</button>
+        <button type="button" onclick="pressNum('9')" class="numpad-btn">9</button>
+        
+        <button type="button" onclick="clearPin()" class="numpad-btn action-btn text-sm">CLR</button>
+        <button type="button" onclick="pressNum('0')" class="numpad-btn">0</button>
+        <button type="button" onclick="deletePin()" class="numpad-btn flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414A2 2 0 0110.828 5H21a2 2 0 012 2v10a2 2 0 01-2 2h-10.172a2 2 0 01-1.414-.586L3 12z" /></svg>
+        </button>
+    </div>
+    
+    <!-- Done Button -->
+    <button type="button" onclick="hideKeypad()" class="w-full mt-6 bg-white/10 hover:bg-white/20 text-white font-semibold py-3 rounded-xl transition">
+        Done
+    </button>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
 <script>
     const pinInput = document.getElementById('pinInput');
     const admissionNumber = document.getElementById('admissionNumber');
+    const keypadDock = document.getElementById('keypadDock');
+    
+    let activeInput = admissionNumber; // Default target
 
-    // When a number is clicked on the keypad
+    // Show keypad when inputs are clicked
+    function showKeypad(inputElement) {
+        activeInput = inputElement;
+        keypadDock.classList.add('active');
+    }
+
+    // Hide keypad
+    function hideKeypad() {
+        keypadDock.classList.remove('active');
+    }
+
+    // Attach click listeners to inputs
+    admissionNumber.addEventListener('focus', () => showKeypad(admissionNumber));
+    admissionNumber.addEventListener('click', () => showKeypad(admissionNumber));
+    
+    pinInput.addEventListener('focus', () => showKeypad(pinInput));
+    pinInput.addEventListener('click', () => showKeypad(pinInput));
+
+    // Handle number presses
     function pressNum(num) {
-        if (pinInput.value.length < 4) { // Max 4 digits
-            pinInput.value += num;
-        }
+        if (!activeInput) return;
+        
+        // Limit PIN to 4 digits, Admission Number to 10 digits
+        if (activeInput === pinInput && activeInput.value.length >= 4) return;
+        if (activeInput === admissionNumber && activeInput.value.length >= 10) return;
+
+        activeInput.value += num;
     }
 
     // Backspace
     function deletePin() {
-        pinInput.value = pinInput.value.slice(0, -1);
+        if (!activeInput) return;
+        activeInput.value = activeInput.value.slice(0, -1);
     }
 
-    // Clear all
+    // Clear
     function clearPin() {
-        pinInput.value = '';
+        if (!activeInput) return;
+        activeInput.value = '';
     }
 
-    // Focus on admission number by default
-    admissionNumber.focus();
+    // Hide keypad if user clicks outside of it
+    document.addEventListener('click', function(event) {
+        if (!keypadDock.contains(event.target) && 
+            event.target !== admissionNumber && 
+            event.target !== pinInput) {
+            hideKeypad();
+        }
+    });
 </script>
 {% endblock %}
