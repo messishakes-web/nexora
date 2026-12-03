@@ -1,8 +1,4 @@
 from django.urls import path
-
-# We import the views module here. 
-# If views.py imports something from urls.py, we will use string references 
-# for reverse() inside views.py, not import them.
 from . import views
 
 urlpatterns = [
@@ -57,10 +53,9 @@ urlpatterns = [
         views.mpesa_stk_callback,
         name="mpesa_stk_callback",
     ),
-    path(
-        "api/booth/initiate-call/", views.booth_initiate_call, name="booth-initiate-call"
-    ),
-    path(
-        "api/booth/end-call/", views.booth_end_call, name="booth-end-call"
-    ),
+    
+    # --- NEW HARDWARE BOOTH APIS ---
+    path("api/booth/initiate-call/", views.booth_initiate_call, name="booth-initiate-call"),
+    path("api/booth/end-call/", views.booth_end_call, name="booth-end-call"),
+    path("api/booth/incoming-call/", views.booth_incoming_call, name="booth-incoming-call"),
 ]

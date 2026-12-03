@@ -20,7 +20,6 @@ from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from django.views.decorators.http import require_GET
-# Added CallRecord and ParentContact to imports
 from .models import Student, CallingAccount, MpesaPayment, CreditTransaction, CallRecord, ParentContact
 from .mpesa import initiate_stk_push, query_stk_push_status
 from .serializers import ParentContactSerializer
@@ -31,9 +30,6 @@ logger = logging.getLogger(__name__)
 # STUDENT: Initiate an M-Pesa payment for calling credit
 @login_required
 def initiate_calling_credit_payment(request):
-    """
-    Start an M-Pesa STK Push for a student's calling account.
-    """
     if not hasattr(request.user, "student_profile"):
         return redirect("student-login")
 
@@ -58,7 +54,6 @@ def initiate_calling_credit_payment(request):
     raw_phone = request.POST.get("phone_number", "").strip()
     raw_amount = request.POST.get("amount", "").strip()
 
-    # Normalize Kenyan mobile numbers to 254XXXXXXXXX.
     phone = re.sub(r"\D", "", raw_phone)
 
     if len(phone) == 10 and phone.startswith(("07", "01")):
@@ -88,7 +83,6 @@ def initiate_calling_credit_payment(request):
         )
         return render(request, "students/mpesa_payment.html")
 
-    # Create a pending payment before contacting Daraja.
     payment = MpesaPayment.objects.create(
         calling_account=account,
         amount=amount,
@@ -312,7 +306,6 @@ def student_homescreen(request):
     if not student.is_active:
         return redirect("student-login")
 
-    # Fetch the calling account balance
     account = CallingAccount.objects.filter(student=student, is_active=True).first()
     balance = account.balance if account else "0.00"
 
@@ -334,11 +327,8 @@ def student_calling(request):
     if not student.is_active:
         return redirect("student-login")
 
-    # Fetch balance
     account = CallingAccount.objects.filter(student=student, is_active=True).first()
     balance = account.balance if account else "0.00"
-
-    # Fetch authorized parent contacts
     contacts = student.parent_contacts.filter(is_authorized=True)
 
     return render(
@@ -451,14 +441,12 @@ def mpesa_stk_callback(request):
     if not isinstance(checkout_id, str) or not checkout_id.strip():
         return JsonResponse({"ResultCode": 1, "ResultDesc": "Missing checkout ID"}, status=400)
 
-    # Find the payment in our database
     try:
         payment = MpesaPayment.objects.get(checkout_request_id=checkout_id.strip())
     except MpesaPayment.DoesNotExist:
         logger.warning(f"Callback received for unknown checkout ID: {checkout_id}")
         return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-    # 1. If the payment failed or was cancelled
     if str(result_code) != "0":
         payment.status = MpesaPayment.Status.FAILED
         payment.result_description = str(result_desc)[:255]
@@ -466,7 +454,6 @@ def mpesa_stk_callback(request):
         logger.info(f"Payment {payment.payment_reference} failed: {result_desc}")
         return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-    # 2. If the payment was successful, extract the metadata
     metadata_items = callback.get("CallbackMetadata", {}).get("Item", [])
     metadata = {item.get("Name"): item.get("Value") for item in metadata_items if isinstance(item, dict)}
     
@@ -477,24 +464,20 @@ def mpesa_stk_callback(request):
         logger.error(f"Missing receipt or amount in callback for {payment.payment_reference}")
         return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-    # 3. Double check for duplicate callbacks
     if payment.status == MpesaPayment.Status.SUCCESS:
         logger.warning(f"Duplicate callback ignored for receipt {receipt_number}")
         return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-    # 4. Update the payment record
     payment.status = MpesaPayment.Status.SUCCESS
     payment.provider_receipt = str(receipt_number)
     payment.result_description = str(result_desc)[:255]
     payment.save(update_fields=["status", "provider_receipt", "result_description", "updated_at"])
 
-    # 5. Add the money to the CallingAccount securely
     with transaction.atomic():
         account = payment.calling_account
         account.balance += Decimal(str(amount_paid))
         account.save()
 
-        # 6. Create an audit trail (CreditTransaction)
         CreditTransaction.objects.create(
             account=account,
             transaction_type=CreditTransaction.TransactionType.CREDIT,
@@ -513,9 +496,6 @@ def mpesa_stk_callback(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def booth_initiate_call(request):
-    """
-    Called by the physical booth when a student picks up the handset.
-    """
     admission_number = request.data.get("admission_number")
     contact_id = request.data.get("contact_id")
 
@@ -529,11 +509,9 @@ def booth_initiate_call(request):
     except (Student.DoesNotExist, ParentContact.DoesNotExist, CallingAccount.DoesNotExist):
         return Response({"error": "Invalid student, contact, or account"}, status=status.HTTP_404_NOT_FOUND)
 
-    # Check minimum credit
     if account.balance < Decimal("5.00"):
         return Response({"error": "Insufficient credit"}, status=status.HTTP_403_FORBIDDEN)
 
-    # Log the call start
     call_record = CallRecord.objects.create(
         student=student,
         parent_contact=contact,
@@ -554,10 +532,6 @@ def booth_initiate_call(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def booth_end_call(request):
-    """
-    Called by the physical booth when the handset is placed back on the hook.
-    Deducts the cost of the call from the student's account.
-    """
     call_reference = request.data.get("call_reference")
     duration_seconds = int(request.data.get("duration_seconds", 0))
 
@@ -570,25 +544,20 @@ def booth_end_call(request):
     except (CallRecord.DoesNotExist, CallingAccount.DoesNotExist):
         return Response({"error": "Call or account not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    # Billing Logic: e.g., 1 KES per minute (rounded up)
     minutes = max(1, duration_seconds // 60)
     cost = Decimal(str(minutes)) * Decimal("1.00") 
 
-    # Ensure they don't go below zero
     if cost > account.balance:
         cost = account.balance
 
     with transaction.atomic():
-        # Deduct balance
         account.balance -= cost
         account.save()
 
-        # Update Call Record
         call_record.duration_seconds = duration_seconds
         call_record.cost = cost
         call_record.save()
 
-        # Create Audit Trail
         CreditTransaction.objects.create(
             account=account,
             transaction_type=CreditTransaction.TransactionType.CALL,
@@ -605,13 +574,36 @@ def booth_end_call(request):
     })
 
 
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def booth_incoming_call(request):
+    caller_number = request.data.get("caller_number")
+    booth_reference = request.data.get("booth_reference", "BOOTH-001")
+
+    if not caller_number:
+        return Response({"error": "Missing caller number"}, status=status.HTTP_400_BAD_REQUEST)
+
+    contact = ParentContact.objects.filter(phone_number__contains=caller_number[-9:]).first()
+    
+    student_name = "Unknown Student"
+    if contact:
+        student_name = contact.student.first_name
+
+    return Response({
+        "status": "ringing",
+        "message": "Incoming call registered.",
+        "caller_number": caller_number,
+        "matched_student": student_name,
+        "contact_name": contact.full_name if contact else "Unknown Caller"
+    })
+
+
 # STUDENT LOGIN
 def student_login(request):
     if request.method == "POST":
         admission_number = request.POST.get("admission_number", "").strip()
         pin = request.POST.get("pin", "").strip()
 
-        # Authenticate using the linked User account
         user = authenticate(
             request,
             username=admission_number,
@@ -619,7 +611,6 @@ def student_login(request):
         )
 
         if user is not None:
-            # Check if this user has a student profile linked to them
             if hasattr(user, "student_profile"):
                 student = user.student_profile
 
